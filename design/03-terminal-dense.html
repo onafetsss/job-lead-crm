@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Iteration 3 — Terminal Dense · Job Lead CRM</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:       #0a0d0e;
+      --panel:    #11161a;
+      --panel-2:  #161c22;
+      --line:     #1f262d;
+      --line-2:   #2a323a;
+      --text:     #d9e0e6;
+      --text-2:   #7d8a96;
+      --text-3:   #515c66;
+      --accent:   #ffb800;  /* amber terminal */
+      --green:    #5fd97a;
+      --red:      #ff5f5f;
+      --blue:     #4ec9ff;
+      --pink:     #ff77c4;
+      --cyan:     #2dd4bf;
+      --orange:   #ff9947;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--text); font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+    body { padding: 0; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; background: transparent; color: inherit; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-feature-settings: "tnum"; }
+
+    /* --- Top status bar --- */
+    .statusbar { background: #000; border-bottom: 1px solid var(--line); padding: 4px 14px; display: flex; align-items: center; gap: 18px; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--text-2); letter-spacing: 0.3px; }
+    .sb-prompt { color: var(--accent); font-weight: 700; }
+    .sb-divider { color: var(--text-3); }
+    .sb-item .k { color: var(--text-3); }
+    .sb-item .v { color: var(--text); }
+    .sb-pulse { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 5px; animation: pulse 2s infinite; }
+    @keyframes pulse { 50% { opacity: 0.3; } }
+    .sb-right { margin-left: auto; display: flex; gap: 16px; }
+
+    /* --- App layout --- */
+    .app { display: grid; grid-template-columns: 180px 1fr 220px; height: calc(100vh - 24px); }
+
+    /* Left rail */
+    .rail { background: var(--panel); border-right: 1px solid var(--line); padding: 10px 0; font-size: 11px; overflow-y: auto; }
+    .rail-section { margin-bottom: 14px; }
+    .rail-label { padding: 4px 12px; color: var(--text-3); font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; }
+    .rail-item { padding: 5px 12px; display: flex; align-items: center; gap: 8px; color: var(--text-2); cursor: pointer; font-family: "IBM Plex Mono", monospace; }
+    .rail-item:hover { background: var(--panel-2); color: var(--text); }
+    .rail-item.active { background: var(--panel-2); color: var(--accent); border-left: 2px solid var(--accent); padding-left: 10px; }
+    .rail-item .key { color: var(--text-3); margin-right: 4px; }
+    .rail-item .n { margin-left: auto; color: var(--text-3); }
+    .rail-item.active .n { color: var(--accent); }
+    .rail-item .dot { width: 6px; height: 6px; }
+
+    /* Main panel */
+    .main { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .toolbar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--panel-2); border-bottom: 1px solid var(--line); font-family: "IBM Plex Mono", monospace; font-size: 11px; }
+    .tab { padding: 4px 10px; color: var(--text-2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -7px; padding-bottom: 6px; }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab .n { color: var(--text-3); margin-left: 4px; }
+    .toolbar .sep { color: var(--text-3); }
+    .toolbar .q { color: var(--text-3); margin-left: auto; }
+    .toolbar .q .key { background: var(--bg); border: 1px solid var(--line-2); padding: 1px 5px; border-radius: 2px; }
+
+    /* Stat row */
+    .stat-row { display: grid; grid-template-columns: repeat(8, 1fr); border-bottom: 1px solid var(--line); }
+    .sc { padding: 8px 12px; border-right: 1px solid var(--line); font-family: "IBM Plex Mono", monospace; }
+    .sc:last-child { border-right: none; }
+    .sc-label { color: var(--text-3); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+    .sc-value { font-size: 18px; font-weight: 600; letter-spacing: -0.5px; }
+    .sc-delta { font-size: 10px; margin-top: 1px; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .flat { color: var(--text-3); }
+
+    /* Funnel mini */
+    .funnel-mini { padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
+    .funnel-mini .label { color: var(--text-3); }
+    .funnel-arrow { color: var(--text-3); }
+    .funnel-num { color: var(--text); font-weight: 600; }
+    .funnel-pct { color: var(--text-2); }
+
+    /* Data table */
+    .table-wrap { flex: 1; overflow-y: auto; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
+    .table-head { display: grid; grid-template-columns: 30px 36px 26px 60px 1fr 200px 70px 60px 80px; gap: 0; padding: 5px 12px; background: var(--panel-2); border-bottom: 1px solid var(--line-2); color: var(--text-3); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; position: sticky; top: 0; z-index: 5; }
+    .table-row { display: grid; grid-template-columns: 30px 36px 26px 60px 1fr 200px 70px 60px 80px; gap: 0; padding: 4px 12px; border-bottom: 1px solid var(--line); cursor: pointer; align-items: center; }
+    .table-row:hover { background: var(--panel-2); }
+    .table-row.selected { background: rgba(255, 184, 0, 0.07); }
+    .table-row.selected::before { content: '▸'; color: var(--accent); position: absolute; margin-left: -10px; }
+    .col { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .col-idx { color: var(--text-3); }
+    .col-stat { display: flex; align-items: center; gap: 4px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .dot.queued    { background: var(--blue); }
+    .dot.applied   { background: var(--green); }
+    .dot.interview { background: var(--accent); }
+    .dot.offer     { background: var(--pink); }
+    .dot.rejected  { background: var(--red); }
+    .dot.saved     { background: var(--cyan); }
+    .col-src { color: var(--text-2); }
+    .col-score { text-align: right; font-weight: 600; }
+    .score.high { color: var(--green); }
+    .score.mid  { color: var(--accent); }
+    .score.low  { color: var(--text-3); }
+    .col-when { text-align: right; color: var(--text-3); }
+    .col-action { text-align: right; }
+    .col-action button { color: var(--accent); font-family: inherit; font-size: 11px; padding: 1px 5px; border: 1px solid var(--accent); border-radius: 2px; font-weight: 600; }
+    .col-action button:hover { background: var(--accent); color: #000; }
+    .col-title { color: var(--text); font-weight: 500; }
+    .col-co { color: var(--text-2); }
+    .table-row.is-divider { display: block; padding: 4px 12px; background: var(--panel); border-bottom: 1px solid var(--line-2); color: var(--text-3); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; cursor: default; }
+    .table-row.is-divider:hover { background: var(--panel); }
+
+    /* Right inspector */
+    .inspector { background: var(--panel); border-left: 1px solid var(--line); padding: 12px 14px; font-size: 11px; overflow-y: auto; }
+    .insp-section { margin-bottom: 16px; }
+    .insp-label { color: var(--text-3); font-family: "IBM Plex Mono", monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .insp-h { font-size: 13px; color: var(--text); font-weight: 600; margin-bottom: 2px; line-height: 1.3; }
+    .insp-sub { color: var(--text-2); font-size: 11px; font-family: "IBM Plex Mono", monospace; }
+    .insp-kv { display: grid; grid-template-columns: 70px 1fr; gap: 4px 8px; font-family: "IBM Plex Mono", monospace; }
+    .insp-kv dt { color: var(--text-3); }
+    .insp-kv dd { color: var(--text); }
+    .insp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .ia-btn { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--text); padding: 6px 0; font-family: "IBM Plex Mono", monospace; font-size: 11px; cursor: pointer; font-weight: 500; }
+    .ia-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .ia-btn.primary { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; grid-column: 1 / -1; }
+    .ia-btn.primary:hover { background: #ffce4d; }
+    .audit-item { padding: 6px 0; border-bottom: 1px dotted var(--line); font-family: "IBM Plex Mono", monospace; font-size: 10px; color: var(--text-2); display: grid; grid-template-columns: 60px 1fr; gap: 8px; }
+    .audit-item:last-child { border-bottom: none; }
+    .audit-item .t { color: var(--text-3); }
+    .audit-item.green .v { color: var(--green); }
+    .audit-item.amber .v { color: var(--accent); }
+    .audit-item.red   .v { color: var(--red); }
+
+    /* Bottom hotkey bar */
+    .hotkeys { background: #000; border-top: 1px solid var(--line); padding: 4px 14px; display: flex; gap: 18px; font-family: "IBM Plex Mono", monospace; font-size: 10px; color: var(--text-2); align-items: center; }
+    .hotkeys .k { background: var(--panel-2); border: 1px solid var(--line-2); padding: 1px 5px; border-radius: 2px; margin-right: 5px; color: var(--text); }
+    .hotkeys-right { margin-left: auto; }
+
+    .mock-label { position: fixed; top: 8px; right: 14px; background: var(--accent); color: #000; padding: 3px 10px; font-size: 10px; font-weight: 700; border-radius: 2px; letter-spacing: 1px; z-index: 100; font-family: "IBM Plex Mono", monospace; }
+  </style>
+</head>
+<body>
+
+<div class="mock-label">03 · TERMINAL</div>
+
+<!-- Top status bar -->
+<div class="statusbar">
+  <span class="sb-prompt">JLC</span>
+  <span class="sb-divider">|</span>
+  <span class="sb-item"><span class="k">user:</span> <span class="v">demo_user</span></span>
+  <span class="sb-divider">|</span>
+  <span class="sb-item"><span class="k">db:</span> <span class="v">jobs.db@vps</span></span>
+  <span class="sb-divider">|</span>
+  <span class="sb-item"><span class="sb-pulse"></span><span class="v">scanner live</span></span>
+  <span class="sb-divider">|</span>
+  <span class="sb-item"><span class="k">last:</span> <span class="v">12s ago</span></span>
+  <div class="sb-right">
+    <span class="sb-item"><span class="k">leads:</span> <span class="v">841</span></span>
+    <span class="sb-item"><span class="k">active:</span> <span class="v" style="color: var(--green);">157</span></span>
+    <span class="sb-item">2026-06-01 13:48</span>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- Left rail -->
+  <aside class="rail">
+    <div class="rail-section">
+      <div class="rail-label">Pipeline</div>
+      <div class="rail-item active"><span class="key">[1]</span><span class="dot dot queued"></span>Inbox<span class="n">4</span></div>
+      <div class="rail-item"><span class="key">[2]</span><span class="dot dot applied"></span>Applied<span class="n">98</span></div>
+      <div class="rail-item"><span class="key">[3]</span><span class="dot dot interview"></span>Interview<span class="n">10</span></div>
+      <div class="rail-item"><span class="key">[4]</span><span class="dot dot offer"></span>Offer<span class="n">0</span></div>
+      <div class="rail-item"><span class="key">[5]</span><span class="dot dot saved"></span>Saved<span class="n">12</span></div>
+      <div class="rail-item"><span class="key">[6]</span><span class="dot dot rejected"></span>Rejected<span class="n">40</span></div>
+    </div>
+
+    <div class="rail-section">
+      <div class="rail-label">Sources</div>
+      <div class="rail-item"><span class="dot" style="background:var(--blue);"></span>linkedin<span class="n">689</span></div>
+      <div class="rail-item"><span class="dot" style="background:var(--accent);"></span>indeed<span class="n">91</span></div>
+      <div class="rail-item"><span class="dot" style="background:var(--pink);"></span>kalibrr<span class="n">42</span></div>
+      <div class="rail-item"><span class="dot" style="background:var(--green);"></span>gmail_inbox<span class="n">110</span></div>
+    </div>
+
+    <div class="rail-section">
+      <div class="rail-label">Window</div>
+      <div class="rail-item"><span class="key">[w]</span>7d<span class="n">1</span></div>
+      <div class="rail-item active"><span class="key">[w]</span>14d<span class="n">4</span></div>
+      <div class="rail-item"><span class="key">[w]</span>30d<span class="n">8</span></div>
+      <div class="rail-item"><span class="key">[w]</span>All<span class="n">44</span></div>
+    </div>
+
+    <div class="rail-section">
+      <div class="rail-label">System</div>
+      <div class="rail-item">jobs: <span class="n">841</span></div>
+      <div class="rail-item">audit: <span class="n">1,802</span></div>
+      <div class="rail-item">uptime: <span class="n">2d 4h</span></div>
+    </div>
+  </aside>
+
+  <!-- Main column -->
+  <main class="main">
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <span class="tab active">~/inbox <span class="n">4</span></span>
+      <span class="tab">~/pipeline <span class="n">157</span></span>
+      <span class="tab">~/all <span class="n">841</span></span>
+      <span class="sep">|</span>
+      <span style="color: var(--text-2);">filter: status=QUEUED posted&gt;=14d</span>
+      <span class="q">search · <span class="key">/</span></span>
+    </div>
+
+    <!-- Stat row -->
+    <div class="stat-row">
+      <div class="sc">
+        <div class="sc-label">queued</div>
+        <div class="sc-value" style="color:var(--blue);">4</div>
+        <div class="sc-delta up">↑2 wk</div>
+      </div>
+      <div class="sc">
+        <div class="sc-label">applied</div>
+        <div class="sc-value" style="color:var(--green);">98</div>
+        <div class="sc-delta up">+18 wk</div>
+      </div>
+      <div class="sc">
+        <div class="sc-label">interview</div>
+        <div class="sc-value" style="color:var(--accent);">10</div>
+        <div class="sc-delta up">+3 wk</div>
+      </div>
+      <div class="sc">
+        <div class="sc-label">offer</div>
+        <div class="sc-value" style="color:var(--pink);">0</div>
+        <div class="sc-delta flat">no change</div>
+      </div>
+      <div class="sc">
+        <div class="sc-label">rej-them</div>
+        <div class="sc-value" style="color:var(--red);">39</div>
+        <div class="sc-delta down">+8 wk</div>
+      </div>
+      <div class="sc">
+        <div class="sc-label">saved</div>
+        <div class="sc-value" style="color:var(--cyan);">12</div>
+        <div class="sc-delta up">+2 wk</div>
+      </div>
+      <div class="sc">
+        <div class="sc-label">resp rate</div>
+        <div class="sc-value">33%</div>
+        <div class="sc-delta flat">app → int</div>
+      </div>
+      <div class="sc">
+        <div class="sc-label">7d events</div>
+        <div class="sc-value">24</div>
+        <div class="sc-delta up">+6 vs prev</div>
+      </div>
+    </div>
+
+    <!-- Funnel mini -->
+    <div class="funnel-mini">
+      <span class="label">FUNNEL</span>
+      <span class="funnel-num">147</span><span class="label">applied</span>
+      <span class="funnel-arrow">→</span>
+      <span class="funnel-num">49</span><span class="label">interviewed</span> <span class="funnel-pct">(33%)</span>
+      <span class="funnel-arrow">→</span>
+      <span class="funnel-num">0</span><span class="label">offered</span> <span class="funnel-pct">(0%)</span>
+      <span class="sep" style="color: var(--text-3); margin: 0 8px;">|</span>
+      <span class="label">TOP:</span>
+      <span style="color: var(--text);">ChainGPT</span><span class="funnel-pct">3</span>
+      <span style="color: var(--text);">Workday</span><span class="funnel-pct">2</span>
+      <span style="color: var(--text);">Kraken</span><span class="funnel-pct">2</span>
+      <span style="color: var(--text);">FINN</span><span class="funnel-pct">2</span>
+    </div>
+
+    <!-- Data table -->
+    <div class="table-wrap">
+      <div class="table-head">
+        <div>idx</div>
+        <div>sel</div>
+        <div>st</div>
+        <div>src</div>
+        <div>title</div>
+        <div>company · loc</div>
+        <div style="text-align:right;">score</div>
+        <div style="text-align:right;">age</div>
+        <div style="text-align:right;">action</div>
+      </div>
+
+      <div class="table-row is-divider">▾ inbox · queued · 4 leads</div>
+
+      <div class="table-row selected">
+        <div class="col col-idx">001</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot queued"></span></div>
+        <div class="col col-src">LNKD</div>
+        <div class="col col-title">Business Development Manager</div>
+        <div class="col col-co">REBEL · Remote, PH</div>
+        <div class="col col-score score high">92</div>
+        <div class="col col-when">3d</div>
+        <div class="col col-action"><button>APPLY</button></div>
+      </div>
+
+      <div class="table-row">
+        <div class="col col-idx">002</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot queued"></span></div>
+        <div class="col col-src">INDD</div>
+        <div class="col col-title">Marketing &amp; BD Operator (Engineering)</div>
+        <div class="col col-co">Scale Virtually · Philippines</div>
+        <div class="col col-score score high">88</div>
+        <div class="col col-when">9d</div>
+        <div class="col col-action"><button>APPLY</button></div>
+      </div>
+
+      <div class="table-row">
+        <div class="col col-idx">003</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot queued"></span></div>
+        <div class="col col-src">INDD</div>
+        <div class="col col-title">Business Development Associate</div>
+        <div class="col col-co">DEUS INTERNATIONAL · Manila</div>
+        <div class="col col-score score mid">75</div>
+        <div class="col col-when">12d</div>
+        <div class="col col-action"><button>APPLY</button></div>
+      </div>
+
+      <div class="table-row">
+        <div class="col col-idx">004</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot queued"></span></div>
+        <div class="col col-src">LNKD</div>
+        <div class="col col-title">Senior BD Manager · Web3 / DeFi</div>
+        <div class="col col-co">PancakeSwap · Remote APAC</div>
+        <div class="col col-score score mid">68</div>
+        <div class="col col-when">13d</div>
+        <div class="col col-action"><button>APPLY</button></div>
+      </div>
+
+      <div class="table-row is-divider">▾ pipeline · interview · 10 leads</div>
+
+      <div class="table-row">
+        <div class="col col-idx">005</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot interview"></span></div>
+        <div class="col col-src">LNKD</div>
+        <div class="col col-title">Web3 / Crypto BD Manager</div>
+        <div class="col col-co">Jobgether</div>
+        <div class="col col-score" style="text-align:right; color: var(--accent);">INT</div>
+        <div class="col col-when">live</div>
+        <div class="col col-action"><button style="color: var(--green); border-color: var(--green);">CHAT</button></div>
+      </div>
+
+      <div class="table-row">
+        <div class="col col-idx">006</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot interview"></span></div>
+        <div class="col col-src">INDD</div>
+        <div class="col col-title">Pre-Sales &amp; BD Lead (Asia)</div>
+        <div class="col col-co">CrowdChem</div>
+        <div class="col col-score" style="text-align:right; color: var(--accent);">INT</div>
+        <div class="col col-when">3d</div>
+        <div class="col col-action"><button style="color: var(--green); border-color: var(--green);">CHAT</button></div>
+      </div>
+
+      <div class="table-row">
+        <div class="col col-idx">007</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot interview"></span></div>
+        <div class="col col-src">LNKD</div>
+        <div class="col col-title">BD Manager (PH)</div>
+        <div class="col col-co">FINN APP</div>
+        <div class="col col-score" style="text-align:right; color: var(--accent);">INT</div>
+        <div class="col col-when">5d</div>
+        <div class="col col-action"><button style="color: var(--green); border-color: var(--green);">CHAT</button></div>
+      </div>
+
+      <div class="table-row is-divider">▾ pipeline · applied · 98 leads · showing 5</div>
+
+      <div class="table-row">
+        <div class="col col-idx">008</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot applied"></span></div>
+        <div class="col col-src">LNKD</div>
+        <div class="col col-title">BD Manager — Crypto Payment</div>
+        <div class="col col-co">KuCoin Exchange</div>
+        <div class="col col-score" style="text-align:right; color: var(--green);">APP</div>
+        <div class="col col-when">2d</div>
+        <div class="col col-action"><button>EDIT</button></div>
+      </div>
+
+      <div class="table-row">
+        <div class="col col-idx">009</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot applied"></span></div>
+        <div class="col col-src">LNKD</div>
+        <div class="col col-title">Head of Partnerships</div>
+        <div class="col col-co">Talent Forge Australia</div>
+        <div class="col col-score" style="text-align:right; color: var(--green);">APP</div>
+        <div class="col col-when">4d</div>
+        <div class="col col-action"><button>EDIT</button></div>
+      </div>
+
+      <div class="table-row">
+        <div class="col col-idx">010</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot applied"></span></div>
+        <div class="col col-src">LNKD</div>
+        <div class="col col-title">Sales Manager — Web3 SaaS &amp; White-Label</div>
+        <div class="col col-co">ChainGPT</div>
+        <div class="col col-score" style="text-align:right; color: var(--green);">APP</div>
+        <div class="col col-when">5d</div>
+        <div class="col col-action"><button>EDIT</button></div>
+      </div>
+
+      <div class="table-row">
+        <div class="col col-idx">011</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot applied"></span></div>
+        <div class="col col-src">LNKD</div>
+        <div class="col col-title">Director of Sales &amp; Business Development</div>
+        <div class="col col-co">Tomorrow's Momentum Co</div>
+        <div class="col col-score" style="text-align:right; color: var(--green);">APP</div>
+        <div class="col col-when">6d</div>
+        <div class="col col-action"><button>EDIT</button></div>
+      </div>
+
+      <div class="table-row is-divider">▾ pipeline · rejected · 39 leads · showing 2</div>
+
+      <div class="table-row" style="opacity: 0.65;">
+        <div class="col col-idx">012</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot rejected"></span></div>
+        <div class="col col-src">LNKD</div>
+        <div class="col col-title">BD Manager</div>
+        <div class="col col-co">FINN</div>
+        <div class="col col-score" style="text-align:right; color: var(--text-3);">REJ</div>
+        <div class="col col-when">2d</div>
+        <div class="col col-action"><button>VIEW</button></div>
+      </div>
+
+      <div class="table-row" style="opacity: 0.65;">
+        <div class="col col-idx">013</div>
+        <div class="col"><input type="checkbox"></div>
+        <div class="col col-stat"><span class="dot rejected"></span></div>
+        <div class="col col-src">LNKD</div>
+        <div class="col col-title">BD Lead</div>
+        <div class="col col-co">Just Digital People</div>
+        <div class="col col-score" style="text-align:right; color: var(--text-3);">REJ</div>
+        <div class="col col-when">4d</div>
+        <div class="col col-action"><button>VIEW</button></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Right inspector -->
+  <aside class="inspector">
+    <div class="insp-section">
+      <div class="insp-label">Selected · idx 001</div>
+      <div class="insp-h">Business Development Manager</div>
+      <div class="insp-sub">REBEL</div>
+    </div>
+
+    <div class="insp-section">
+      <div class="insp-label">Details</div>
+      <dl class="insp-kv">
+        <dt>id</dt>            <dd>83758858…</dd>
+        <dt>status</dt>        <dd style="color: var(--blue);">QUEUED</dd>
+        <dt>source</dt>        <dd>linkedin</dd>
+        <dt>location</dt>      <dd>Remote, PH</dd>
+        <dt>posted</dt>        <dd>2026-05-29</dd>
+        <dt>ingested</dt>      <dd>2026-05-31</dd>
+        <dt>apply_type</dt>    <dd>easy_apply</dd>
+        <dt>score</dt>         <dd style="color: var(--green);">92 / 100</dd>
+      </dl>
+    </div>
+
+    <div class="insp-section">
+      <div class="insp-label">Score breakdown</div>
+      <dl class="insp-kv">
+        <dt>title</dt>     <dd>+50  bd-priority</dd>
+        <dt>seniority</dt> <dd>+10  manager</dd>
+        <dt>loc · PH</dt>  <dd>+20  manila</dd>
+        <dt>recency</dt>   <dd>+12  3d old</dd>
+      </dl>
+    </div>
+
+    <div class="insp-section">
+      <div class="insp-label">Actions</div>
+      <div class="insp-actions">
+        <button class="ia-btn primary">APPLY · ↵</button>
+        <button class="ia-btn">Save · s</button>
+        <button class="ia-btn">Skip · x</button>
+      </div>
+    </div>
+
+    <div class="insp-section">
+      <div class="insp-label">Audit trail</div>
+      <div class="audit-item">
+        <span class="t">13:42</span>
+        <span class="v">queued (ingest)</span>
+      </div>
+      <div class="audit-item green">
+        <span class="t">13:43</span>
+        <span class="v">filter pass → BD priority</span>
+      </div>
+      <div class="audit-item amber">
+        <span class="t">13:48</span>
+        <span class="v">selected (you)</span>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Bottom hotkey bar -->
+<div class="hotkeys">
+  <span><span class="k">↵</span>apply</span>
+  <span><span class="k">s</span>save</span>
+  <span><span class="k">x</span>skip</span>
+  <span><span class="k">↑↓</span>nav</span>
+  <span><span class="k">/</span>search</span>
+  <span><span class="k">f</span>filter</span>
+  <span><span class="k">g</span>+a applied</span>
+  <span><span class="k">g</span>+i interview</span>
+  <span class="hotkeys-right">v0.2.0 · jobs.db@vps</span>
+</div>
+
+</body>
+</html>

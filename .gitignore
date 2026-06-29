@@ -1,0 +1,18 @@
+data/
+.env
+__pycache__/
+*.db
+.mypy_cache/
+.ruff_cache/
+.graphify-out/
+browser_profiles/
+*.pyc
+dist/
+.venv/
+n8n_storage/
+
+# Gmail OAuth credentials — never commit (Phase 05, Pitfall 4)
+.google_credentials.json
+.google_token.json
+*token*.json
+resumes/*.pdf

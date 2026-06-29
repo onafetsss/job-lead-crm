@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>UI/UX Iterations — Job Lead CRM</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; background: #0f1115; color: #e6e8eb; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1480px; margin: 0 auto; padding: 36px 28px 60px; }
+    h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.6px; margin-bottom: 4px; }
+    .sub { color: #8a93a3; font-size: 14px; margin-bottom: 32px; max-width: 680px; line-height: 1.5; }
+
+    .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 28px; flex-wrap: wrap; }
+    .toolbar-tag { background: #161a22; border: 1px solid #25282d; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; color: #8a93a3; }
+    .toolbar-tag strong { color: #e6e8eb; }
+    .toolbar-spacer { flex: 1; }
+    .view-toggle { display: flex; gap: 4px; background: #161a22; padding: 4px; border-radius: 8px; border: 1px solid #25282d; }
+    .view-toggle button { background: transparent; border: none; color: #8a93a3; font-family: inherit; font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 5px; cursor: pointer; }
+    .view-toggle button.active { background: #25282d; color: #e6e8eb; }
+
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 1200px) { .grid { grid-template-columns: 1fr; } }
+
+    .card { background: #161a22; border: 1px solid #25282d; border-radius: 16px; overflow: hidden; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; }
+    .card:hover { transform: translateY(-2px); border-color: #3a4050; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    .frame-wrap { position: relative; height: 540px; overflow: hidden; background: #08090a; }
+    .frame-wrap iframe { width: 1600px; height: 1200px; border: 0; transform: scale(0.45); transform-origin: top left; pointer-events: none; }
+    .frame-overlay { position: absolute; inset: 0; cursor: pointer; }
+
+    .meta { padding: 18px 20px 22px; }
+    .meta-num { color: #8a93a3; font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 11px; font-weight: 600; letter-spacing: 1px; margin-bottom: 4px; }
+    .meta-title { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; margin-bottom: 8px; }
+    .meta-desc { color: #8a93a3; font-size: 13px; line-height: 1.5; margin-bottom: 14px; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .tag { background: #0f1115; border: 1px solid #25282d; color: #8a93a3; padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 500; }
+
+    .strengths { margin-bottom: 18px; }
+    .strengths-head { color: #6aa9ff; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .strengths ul { list-style: none; padding: 0; }
+    .strengths li { font-size: 12px; color: #c9cdd4; line-height: 1.6; padding-left: 16px; position: relative; }
+    .strengths li::before { content: '+'; position: absolute; left: 0; color: #4cd17a; font-weight: 700; }
+
+    .trades { margin-bottom: 18px; }
+    .trades-head { color: #f4b942; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .trades ul { list-style: none; padding: 0; }
+    .trades li { font-size: 12px; color: #8a93a3; line-height: 1.6; padding-left: 16px; position: relative; }
+    .trades li::before { content: '−'; position: absolute; left: 0; color: #f4b942; font-weight: 700; }
+
+    .actions { display: flex; gap: 8px; }
+    .btn-open { flex: 1; background: #6aa9ff; color: white; border: none; font-family: inherit; font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 8px; text-align: center; cursor: pointer; }
+    .btn-open:hover { background: #4a8cd9; }
+    .btn-pick { background: transparent; border: 1px solid #25282d; color: #e6e8eb; font-family: inherit; font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 8px; cursor: pointer; }
+    .btn-pick:hover { border-color: #4cd17a; color: #4cd17a; }
+
+    .compare-row { margin-top: 40px; background: #161a22; border: 1px solid #25282d; border-radius: 12px; padding: 20px 24px; }
+    .compare-row h2 { font-size: 16px; font-weight: 600; margin-bottom: 14px; letter-spacing: -0.2px; }
+    table.compare { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.compare th, table.compare td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #25282d; }
+    table.compare th { color: #8a93a3; font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
+    table.compare tr:last-child td { border-bottom: none; }
+    table.compare td:first-child { color: #8a93a3; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Job Lead CRM — UI/UX Iterations</h1>
+  <p class="sub">Three different design directions for the same data. Click any preview to open the full mockup. All three reuse the existing API; only the templates change.</p>
+
+  <div class="toolbar">
+    <div class="toolbar-tag">Same data · <strong>841 leads</strong> · 147 applied · 10 interviewing</div>
+    <div class="toolbar-tag">Stack-compatible · <strong>Jinja2 + HTMX</strong></div>
+    <div class="toolbar-tag"><strong>No new dependencies</strong></div>
+  </div>
+
+  <div class="grid">
+
+    <!-- Iteration 1 -->
+    <div class="card">
+      <div class="frame-wrap" onclick="window.open('01-brand-light.html', '_blank')">
+        <iframe src="01-brand-light.html"></iframe>
+        <div class="frame-overlay"></div>
+      </div>
+      <div class="meta">
+        <div class="meta-num">01 / BRAND LIGHT</div>
+        <div class="meta-title">On-brand light — cards + kanban</div>
+        <div class="meta-desc">Uses your existing brand (Plus Jakarta Sans, green primary). Inbox is a 3-column card grid; Pipeline is a 5-column kanban board. Feels like Notion + Linear's lighter cousin.</div>
+
+        <div class="tags">
+          <span class="tag">Plus Jakarta Sans</span>
+          <span class="tag">#12A050</span>
+          <span class="tag">Light mode</span>
+          <span class="tag">Card grid</span>
+          <span class="tag">Kanban</span>
+        </div>
+
+        <div class="strengths">
+          <div class="strengths-head">Strengths</div>
+          <ul>
+            <li>On-brand — looks like a Stefano product</li>
+            <li>Pipeline kanban makes the funnel intuitive at a glance</li>
+            <li>Cards give each lead breathing room; reads less like a spreadsheet</li>
+            <li>Friendly for sharing screenshots / showing other people</li>
+          </ul>
+        </div>
+        <div class="trades">
+          <div class="trades-head">Trade-offs</div>
+          <ul>
+            <li>~4 leads per screen vs 10+ in dense view</li>
+            <li>Kanban columns get tall fast when applied=98</li>
+          </ul>
+        </div>
+
+        <div class="actions">
+          <a href="01-brand-light.html" target="_blank" class="btn-open">Open mockup →</a>
+          <button class="btn-pick" onclick="alert('Pick this direction!')">Pick this</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Iteration 2 -->
+    <div class="card">
+      <div class="frame-wrap" onclick="window.open('02-linear-dark.html', '_blank')">
+        <iframe src="02-linear-dark.html"></iframe>
+        <div class="frame-overlay"></div>
+      </div>
+      <div class="meta">
+        <div class="meta-num">02 / LINEAR DARK</div>
+        <div class="meta-title">Linear / Vercel dark — sidebar + table</div>
+        <div class="meta-desc">Persistent sidebar with status counts. Compact row table for both Inbox and Pipeline. Refined dark mode, status indicator dots, command palette aesthetic.</div>
+
+        <div class="tags">
+          <span class="tag">Inter</span>
+          <span class="tag">Dark mode</span>
+          <span class="tag">Sidebar nav</span>
+          <span class="tag">Table rows</span>
+          <span class="tag">⌘K</span>
+        </div>
+
+        <div class="strengths">
+          <div class="strengths-head">Strengths</div>
+          <ul>
+            <li>Sidebar shows pipeline state without scrolling</li>
+            <li>Table rows are dense but readable — 10-15 leads per screen</li>
+            <li>Status dots make pipeline stage scannable</li>
+            <li>Pro-tool aesthetic — feels powerful</li>
+          </ul>
+        </div>
+        <div class="trades">
+          <div class="trades-head">Trade-offs</div>
+          <ul>
+            <li>Dark mode requires more attention to contrast at edges</li>
+            <li>Not on-brand (uses Linear's purple, not your green)</li>
+          </ul>
+        </div>
+
+        <div class="actions">
+          <a href="02-linear-dark.html" target="_blank" class="btn-open">Open mockup →</a>
+          <button class="btn-pick" onclick="alert('Pick this direction!')">Pick this</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Iteration 3 -->
+    <div class="card">
+      <div class="frame-wrap" onclick="window.open('03-terminal-dense.html', '_blank')">
+        <iframe src="03-terminal-dense.html"></iframe>
+        <div class="frame-overlay"></div>
+      </div>
+      <div class="meta">
+        <div class="meta-num">03 / TERMINAL DENSE</div>
+        <div class="meta-title">Terminal dense — Bloomberg console</div>
+        <div class="meta-desc">Three-pane workstation: left rail + center data table + right inspector. Monospace data columns, 8 stats at once, audit trail visible. Keyboard-first.</div>
+
+        <div class="tags">
+          <span class="tag">IBM Plex Mono</span>
+          <span class="tag">Dark mode</span>
+          <span class="tag">3-pane</span>
+          <span class="tag">Keyboard-first</span>
+          <span class="tag">Data-dense</span>
+        </div>
+
+        <div class="strengths">
+          <div class="strengths-head">Strengths</div>
+          <ul>
+            <li>25+ leads visible on one screen</li>
+            <li>Right inspector shows full audit trail without navigation</li>
+            <li>Status bar surfaces system health (scanner live, last update)</li>
+            <li>Hotkeys make triage fast once learned</li>
+          </ul>
+        </div>
+        <div class="trades">
+          <div class="trades-head">Trade-offs</div>
+          <ul>
+            <li>Visually intense — not relaxing to look at for hours</li>
+            <li>Learning curve for hotkeys</li>
+            <li>Doesn't feel like a Stefano product at all</li>
+          </ul>
+        </div>
+
+        <div class="actions">
+          <a href="03-terminal-dense.html" target="_blank" class="btn-open">Open mockup →</a>
+          <button class="btn-pick" onclick="alert('Pick this direction!')">Pick this</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Comparison table -->
+  <div class="compare-row">
+    <h2>Quick comparison</h2>
+    <table class="compare">
+      <thead>
+        <tr>
+          <th>Dimension</th>
+          <th>01 Brand Light</th>
+          <th>02 Linear Dark</th>
+          <th>03 Terminal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Leads per screen</td>
+          <td>~4</td>
+          <td>~12</td>
+          <td>~25</td>
+        </tr>
+        <tr>
+          <td>On-brand?</td>
+          <td>Yes (your green)</td>
+          <td>No (Linear purple)</td>
+          <td>No (amber terminal)</td>
+        </tr>
+        <tr>
+          <td>Theme</td>
+          <td>Light</td>
+          <td>Dark</td>
+          <td>Dark</td>
+        </tr>
+        <tr>
+          <td>Inbox layout</td>
+          <td>Card grid (3 cols)</td>
+          <td>Compact table rows</td>
+          <td>Ultra-dense table</td>
+        </tr>
+        <tr>
+          <td>Pipeline layout</td>
+          <td>5-column kanban</td>
+          <td>Filtered table</td>
+          <td>Sectioned table</td>
+        </tr>
+        <tr>
+          <td>Best for</td>
+          <td>Daily 5-min triage</td>
+          <td>Sustained focus sessions</td>
+          <td>Power users / debugging</td>
+        </tr>
+        <tr>
+          <td>Implementation effort</td>
+          <td>~2 hours</td>
+          <td>~3 hours</td>
+          <td>~5 hours</td>
+        </tr>
+        <tr>
+          <td>Maps to current code?</td>
+          <td>1:1 (same routes + data)</td>
+          <td>1:1 (same routes + data)</td>
+          <td>Needs new inspector route</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top: 40px; padding: 18px 22px; background: #161a22; border: 1px solid #25282d; border-radius: 10px; font-size: 13px; color: #8a93a3; line-height: 1.6;">
+    <strong style="color: #e6e8eb;">My recommendation:</strong>
+    <strong style="color: #4cd17a;">01 (Brand Light)</strong> for the daily-use dashboard — on-brand, friendly, and the kanban makes the pipeline visceral.
+    Steal one feature from <strong style="color: #6aa9ff;">02</strong>: the persistent left sidebar with status counts (so you always see Inbox=4, Applied=98, etc., without scrolling).
+    Skip <strong style="color: #f4b942;">03</strong> unless you become a power user who wants keyboard-driven triage at scale.
+  </div>
+
+</div>
+</body>
+</html>

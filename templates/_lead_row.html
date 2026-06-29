@@ -1,0 +1,24 @@
+<div class="lead-row" id="lead-{{ lead.id }}">
+  <div><span class="status-dot {{ lead.status }}"></span></div>
+  <div class="lead-title"><a href="{{ lead.url }}" target="_blank" rel="noopener">{{ lead.title }}</a></div>
+  <div class="lead-company">{{ lead.company or '—' }}{% if lead.location %} · {{ lead.location }}{% endif %}</div>
+  <div class="lead-source"><span class="src-dot {{ lead.source }}"></span><span class="src-name">{{ lead.source.replace('gmail_', '').replace('_', ' ') }}</span></div>
+  <div style="text-align:right;">
+    <select class="status-dropdown"
+            hx-patch="/crm/leads/{{ lead.id }}/status-form"
+            hx-trigger="change"
+            hx-target="#lead-{{ lead.id }}"
+            hx-swap="outerHTML"
+            name="status">
+      {% for opt in lead_status_options %}
+        {% if opt == lead.status or opt in transitions.get(lead.status, []) %}
+          <option value="{{ opt }}" {% if opt == lead.status %}selected{% endif %}>{{ opt.replace('_', ' ') | title }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+  </div>
+  <div class="when-cell">{% if lead.posted_at %}posted {{ lead.posted_at[:10] }}{% else %}—{% endif %}</div>
+  <div class="row-actions">
+    <a class="row-btn" href="{{ lead.url }}" target="_blank" rel="noopener">Open ↗</a>
+  </div>
+</div>

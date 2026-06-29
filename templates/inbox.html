@@ -1,0 +1,113 @@
+{% extends "_base.html" %}
+{% set active = "inbox" %}
+
+{% block title %}Inbox · Job Lead CRM{% endblock %}
+
+{% block crumb_section %}Inbox{% endblock %}
+{% block crumb_after %}
+  <span class="crumb-sep">·</span>
+  <span>{{ fresh_count }} fresh
+    {% if days > 0 %}lead{{ '' if fresh_count == 1 else 's' }} posted in the last {{ days }} day{{ '' if days == 1 else 's' }}{% else %}(no freshness filter){% endif %}
+  </span>
+{% endblock %}
+
+{% block content %}
+
+  {% include "_analytics.html" %}
+
+  <!-- Toolbar -->
+  <form class="toolbar" action="/crm/inbox" method="get">
+    <select name="status" class="toolbar-select">
+      <option value="" selected>Status: Queued</option>
+    </select>
+    <select name="source" class="toolbar-select" onchange="this.form.submit()">
+      <option value="">Source: All</option>
+      {% for s in sources %}
+        <option value="{{ s }}" {% if source == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select name="days" class="toolbar-select" onchange="this.form.submit()">
+      <option value="7"  {% if days == 7  %}selected{% endif %}>Posted: 7d</option>
+      <option value="14" {% if days == 14 %}selected{% endif %}>Posted: 14d</option>
+      <option value="30" {% if days == 30 %}selected{% endif %}>Posted: 30d</option>
+      <option value="0"  {% if days == 0  %}selected{% endif %}>Posted: All</option>
+    </select>
+    <input type="search" name="search" value="{{ search or '' }}" placeholder="Search company or title…">
+    <button type="submit" class="toolbar-btn primary">Filter</button>
+    <div class="toolbar-spacer"></div>
+    <button type="button" class="add-lead-trigger" onclick="openAddLeadModal()">+ Add lead</button>
+    <div class="toolbar-meta">Sorted by score · {{ fresh_count }} lead{{ '' if fresh_count == 1 else 's' }}</div>
+  </form>
+
+  {% include "_add_lead_modal.html" %}
+
+  {% if leads %}
+  <div class="lead-table">
+    <div class="lead-row header">
+      <div></div>
+      <div>Title</div>
+      <div>Company</div>
+      <div>Source</div>
+      <div style="text-align:right;">Score</div>
+      <div style="text-align:right;">Posted</div>
+      <div style="text-align:right;">Actions</div>
+    </div>
+    {% for lead in leads %}
+      <div class="lead-row" id="lead-{{ lead.id }}">
+        <div><span class="status-dot {{ lead.status }}"></span></div>
+        <div class="lead-title"><a href="{{ lead.url }}" target="_blank" rel="noopener">{{ lead.title }}</a></div>
+        <div class="lead-company">{{ lead.company or '—' }}{% if lead.location %} · {{ lead.location }}{% endif %}</div>
+        <div class="lead-source"><span class="src-dot {{ lead.source }}"></span><span class="src-name">{{ lead.source.replace('gmail_', '').replace('_', ' ') }}</span></div>
+        <div class="score-cell {% if lead.score >= 70 %}high{% elif lead.score >= 50 %}mid{% else %}low{% endif %}">{{ lead.score }}</div>
+        <div class="when-cell">{{ lead.posted_at[:10] if lead.posted_at else '—' }}</div>
+        <div class="row-actions">
+          <button class="row-btn primary" onclick="applyToLead('{{ lead.id }}')">Apply ↗</button>
+          <button class="row-btn" onclick="setStatus('{{ lead.id }}', 'SAVED')">Save</button>
+          <button class="row-btn danger" onclick="setStatus('{{ lead.id }}', 'REJECTED_BY_ME')">Skip</button>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="empty">
+      No fresh leads in the last {{ days }} day{{ '' if days == 1 else 's' }}.
+      {% if inbox_count > 0 %}
+        <small>{{ inbox_count }} stale lead{{ '' if inbox_count == 1 else 's' }} hidden — broaden the freshness filter above to see them (links may be dead).</small>
+      {% else %}
+        <small>Run the importers (<code>scripts/import_gmail_history.py</code> or <code>scripts/scrape_now.py</code>) to ingest more leads.</small>
+      {% endif %}
+    </div>
+  {% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function applyToLead(leadId) {
+    try {
+      const resp = await fetch(`/crm/leads/${leadId}/apply`, { method: 'POST' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      window.open(data.url, '_blank', 'noopener');
+      document.getElementById(`lead-${leadId}`).remove();
+    } catch (e) {
+      alert('Failed to mark applied: ' + e.message);
+    }
+  }
+
+  async function setStatus(leadId, status) {
+    try {
+      const params = new URLSearchParams({ status });
+      const resp = await fetch(`/crm/leads/${leadId}/status-form`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params,
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      document.getElementById(`lead-${leadId}`).remove();
+    } catch (e) {
+      alert('Failed to update status: ' + e.message);
+    }
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,71 @@
+<aside class="sidebar">
+
+  <div class="workspace">
+    <div class="ws-avatar">S</div>
+    <div class="ws-name">Stefano's CRM</div>
+    <span class="ws-arrow">▾</span>
+  </div>
+
+  {% set active = active|default('') %}
+  {% set by_status = analytics.by_status if analytics else by_status|default({}) %}
+  {% set by_source = analytics.by_source if analytics else {} %}
+
+  <nav class="nav-section">
+    <div class="nav-section-label">Pipeline</div>
+    <a href="/crm/inbox" class="nav-link {% if active == 'inbox' %}active{% endif %}">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11"/></svg>
+      <span class="label">Inbox</span>
+      <span class="badge">{{ analytics.inbox_count if analytics else inbox_count|default(0) }}</span>
+    </a>
+    <a href="/crm/pipeline?status=APPLIED" class="nav-link {% if active == 'pipeline' and status_filter == 'APPLIED' %}active{% endif %}">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 12.5V3.5l5 4 5-4v9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="label">Applied</span>
+      <span class="badge">{{ by_status.get('APPLIED', 0) }}</span>
+    </a>
+    <a href="/crm/pipeline?status=INTERVIEW" class="nav-link {% if active == 'pipeline' and status_filter == 'INTERVIEW' %}active{% endif %}">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><path d="M8 5v3l2 2"/></svg>
+      <span class="label">Interview</span>
+      <span class="badge">{{ by_status.get('INTERVIEW', 0) }}</span>
+    </a>
+    <a href="/crm/pipeline?status=OFFER" class="nav-link {% if active == 'pipeline' and status_filter == 'OFFER' %}active{% endif %}">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8l4 4 6-8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="label">Offer</span>
+      <span class="badge">{{ by_status.get('OFFER', 0) }}</span>
+    </a>
+    <a href="/crm/pipeline?status=REJECTED_BY_THEM" class="nav-link {% if active == 'pipeline' and status_filter == 'REJECTED_BY_THEM' %}active{% endif %}">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 5l6 6M11 5l-6 6" stroke-linecap="round"/></svg>
+      <span class="label">Rejected</span>
+      <span class="badge">{{ by_status.get('REJECTED_BY_THEM', 0) }}</span>
+    </a>
+  </nav>
+
+  <nav class="nav-section">
+    <div class="nav-section-label">Views</div>
+    <a href="/crm/pipeline" class="nav-link {% if active == 'pipeline' and not status_filter %}active{% endif %}">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 8h11M2.5 4h11M2.5 12h11"/></svg>
+      <span class="label">All pipeline</span>
+      <span class="badge">{{ analytics.funnel.applied if analytics else 0 }}</span>
+    </a>
+    <a href="/crm/pipeline?status=SAVED" class="nav-link {% if active == 'pipeline' and status_filter == 'SAVED' %}active{% endif %}">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 12.5v-4l5-4 5 4v4"/><path d="M6.5 12.5v-3h3v3"/></svg>
+      <span class="label">Saved</span>
+      <span class="badge">{{ by_status.get('SAVED', 0) }}</span>
+    </a>
+  </nav>
+
+  {% if by_source %}
+  <nav class="nav-section">
+    <div class="nav-section-label">Sources</div>
+    {% for src, n in by_source.items() %}
+      {% if src and src != 'sample' and src != 'smoke' %}
+      <a href="/crm/inbox?source={{ src }}" class="nav-link {% if source == src %}active{% endif %}">
+        <span class="dot src-dot {{ src }}"></span>
+        <span class="label">{{ src.replace('gmail_', '').replace('_', ' ') | title }}</span>
+        <span class="badge">{{ n }}</span>
+      </a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+</aside>

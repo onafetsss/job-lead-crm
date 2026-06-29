@@ -1,0 +1,67 @@
+# Service block for /opt/stack/docker-compose.yml on the Hostinger VPS.
+# Merge this into the existing `services:` block (alongside n8n, postgres, caddy).
+#
+# After adding:
+#   cd /opt/stack
+#   docker compose up -d --build job-lead-crm-api caddy
+#
+# Container reaches Caddy via the shared `n8n-net` network (already created by the
+# existing /opt/stack setup). Caddy reverse-proxies leads.runlucid.co to port 8000
+# of this container — no host ports exposed.
+
+services:
+  job-lead-crm-api:
+    build:
+      context: /opt/job-lead-crm
+      dockerfile: docker/Dockerfile.api
+    container_name: stack-job-lead-crm-api-1
+    restart: unless-stopped
+    environment:
+      # --- Core ---
+      DB_PATH: /data/jobs.db
+      ELIGIBILITY_CONFIG_PATH: /app/config/eligibility.yaml
+      PROFILE_CONFIG_PATH: /app/config/profile.yaml
+      GOOGLE_TOKEN_PATH: /data/.google_token.json
+
+      # --- Scheduler (enables APScheduler cron jobs) ---
+      SCHEDULER_ENABLED: "true"
+
+      # --- API key for n8n / curl callers ---
+      API_KEY: ${JOB_LEAD_CRM_API_KEY}
+
+      # --- LLM provider ---
+      # Global default (used by anything without a per-task pin):
+      #   LLM_PROVIDER=ollama    → local llama3.2:3b via stack-ollama container
+      #   LLM_PROVIDER=groq      → Groq free tier (sub-sec, ~14k req/day, 30 RPM)
+      #   LLM_PROVIDER=anthropic → paid Claude Haiku (best accuracy)
+      LLM_PROVIDER: ${LLM_PROVIDER}
+      # Per-task overrides (let heavy extraction hit a cloud API while
+      # light classification stays local — keeps CPU off the VPS):
+      #   LLM_PROVIDER_EXTRACTION    → Gmail / job importer (max_tokens=4096)
+      #   LLM_PROVIDER_CLASSIFICATION → inbox status scanner (max_tokens=512)
+      # Recommended on a 2-core VPS: EXTRACTION=groq, CLASSIFICATION=ollama
+      LLM_PROVIDER_EXTRACTION: ${LLM_PROVIDER_EXTRACTION}
+      LLM_PROVIDER_CLASSIFICATION: ${LLM_PROVIDER_CLASSIFICATION}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      # Ollama: sibling container on n8n-net (or host with extra_hosts).
+      # Override OLLAMA_URL when running Ollama outside compose.
+      OLLAMA_URL: ${OLLAMA_URL}
+      OLLAMA_MODEL: ${OLLAMA_MODEL}
+      # --- Telegram ---
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET}
+
+      # --- Dashboard public URL (used in Telegram messages once digest is live) ---
+      DASHBOARD_URL: https://leads.runlucid.co
+    volumes:
+      # SQLite DB + Gmail OAuth token (sensitive — persisted on host)
+      - /opt/job-lead-crm-data:/data
+    networks:
+      - n8n-net
+    # No `ports:` — Caddy reaches it over the n8n-net network internally.
+
+networks:
+  n8n-net:
+    external: true

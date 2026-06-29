@@ -1,0 +1,278 @@
+{# Stats strip + funnel card — top-of-page summary used by both Inbox and Pipeline #}
+
+{% if analytics.scheduler_health and analytics.scheduler_health.is_stale %}
+<section class="health-banner">
+  <strong>⚠ Scheduler may be stuck.</strong>
+  No successful Gmail poll in the last
+  {% if analytics.scheduler_health.minutes_since is not none %}
+    {{ analytics.scheduler_health.minutes_since }} minutes
+  {% else %}
+    while
+  {% endif %}.
+  Check <a href="/admin/jobs">/admin/jobs</a> for run history or restart the container.
+</section>
+{% endif %}
+
+{% set has_range = analytics.has_range %}
+{% set range_label = (analytics.range_start or '…') ~ ' → ' ~ (analytics.range_end or '…') if has_range else 'all time' %}
+{% set carry = (('&start_date=' ~ analytics.range_start) if analytics.range_start else '') ~ (('&end_date=' ~ analytics.range_end) if analytics.range_end else '') %}
+
+<section class="range-bar">
+  <form class="range-form" method="get" action="">
+    <span class="range-label">Date range</span>
+    <input type="date" name="start_date" value="{{ analytics.range_start or '' }}" class="range-input" aria-label="Start date">
+    <span class="range-sep">→</span>
+    <input type="date" name="end_date" value="{{ analytics.range_end or '' }}" class="range-input" aria-label="End date">
+
+    {# Preserve other inbox/pipeline filters on submit #}
+    {% if days is defined %}<input type="hidden" name="days" value="{{ days }}">{% endif %}
+    {% if source %}<input type="hidden" name="source" value="{{ source }}">{% endif %}
+    {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+    {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+
+    <button type="submit" class="range-apply">Apply</button>
+    {% if has_range %}
+      <button type="button" class="range-clear" onclick="clearRange()">Clear</button>
+    {% endif %}
+    <span class="range-quick">
+      <button type="button" class="range-preset" onclick="setRangePreset(7)">7d</button>
+      <button type="button" class="range-preset" onclick="setRangePreset(30)">30d</button>
+      <button type="button" class="range-preset" onclick="setRangePreset(90)">90d</button>
+    </span>
+  </form>
+</section>
+
+<script>
+  function setRangePreset(days) {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - days);
+    const iso = d => d.toISOString().slice(0, 10);
+    const form = document.querySelector('.range-form');
+    form.start_date.value = iso(start);
+    form.end_date.value = iso(end);
+    form.submit();
+  }
+  function clearRange() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('start_date');
+    url.searchParams.delete('end_date');
+    window.location.href = url.toString();
+  }
+</script>
+
+<section class="strip">
+  <a href="/crm/inbox" class="stat-cell">
+    <div class="label"><span class="swatch" style="background:var(--blue);"></span>Inbox</div>
+    <div class="value">{{ analytics.inbox_count }}</div>
+    <div class="delta">queued (live)</div>
+  </a>
+  <a href="/crm/pipeline{% if carry %}?{{ carry[1:] }}{% endif %}" class="stat-cell">
+    {% if has_range and analytics.apps_submitted_in_range is not none %}
+      <div class="label"><span class="swatch" style="background:var(--green);"></span>Apps submitted</div>
+      <div class="value">{{ analytics.apps_submitted_in_range }}</div>
+      <div class="delta">in {{ range_label }}</div>
+    {% else %}
+      <div class="label"><span class="swatch" style="background:var(--green);"></span>Applications</div>
+      <div class="value">{{ analytics.total_apps }}</div>
+      <div class="delta">{{ analytics.waiting_for_response }} still waiting</div>
+    {% endif %}
+  </a>
+  <a href="/crm/pipeline{% if carry %}?{{ carry[1:] }}{% endif %}" class="stat-cell">
+    <div class="label"><span class="swatch" style="background:var(--text-3);"></span>Response rate</div>
+    <div class="value">{{ analytics.response_rate }}%</div>
+    <div class="delta">{{ analytics.responded }} of {{ analytics.total_apps }} replied</div>
+  </a>
+  <a href="/crm/pipeline?status=INTERVIEW{{ carry }}" class="stat-cell">
+    <div class="label"><span class="swatch" style="background:var(--amber);"></span>Interview rate</div>
+    <div class="value">{{ analytics.interview_rate }}%</div>
+    <div class="delta">{{ analytics.ever_interviewed }} reached interview</div>
+  </a>
+  <a href="/crm/pipeline?status=OFFER{{ carry }}" class="stat-cell">
+    <div class="label"><span class="swatch" style="background:var(--pink);"></span>Offer rate</div>
+    <div class="value">{{ analytics.offer_rate }}%{% if analytics.ever_offered > 0 %} 🎉{% endif %}</div>
+    <div class="delta">{{ analytics.ever_offered }} offer{{ '' if analytics.ever_offered == 1 else 's' }}</div>
+  </a>
+</section>
+
+{# Application activity — fixed 14-day bar chart, source of truth is the audit log #}
+{% set _goal = analytics.daily_goal %}
+{% set _y_max = analytics.daily_y_max %}
+{% set _goal_pct = (_goal / _y_max * 100) if _y_max else 0 %}
+<section class="activity-card">
+  <div class="activity-head">
+    <div class="activity-title">Application activity · last 14 days</div>
+    <div class="activity-meta">
+      <strong>{{ analytics.daily_total }}</strong> total ·
+      avg <strong>{{ analytics.daily_avg }}</strong>/day ·
+      goal <strong>{{ _goal }}</strong>/day
+    </div>
+  </div>
+
+  <div class="activity-grid">
+    {# Y-axis labels (left edge) #}
+    <div class="activity-yaxis">
+      <span class="ya-top">{{ _y_max }}</span>
+      <span class="ya-goal" style="bottom: {{ _goal_pct }}%;">{{ _goal }}</span>
+      <span class="ya-bottom">0</span>
+    </div>
+    {# Plot area: dashed goal line + bars #}
+    <div class="activity-plot">
+      <div class="activity-goal-line" style="bottom: {{ _goal_pct }}%;"></div>
+      <div class="activity-bars">
+        {% for day in analytics.daily_apps %}
+          {% set _h = (day.count / _y_max * 100) if _y_max else 0 %}
+          <div class="activity-bar-wrap"
+               title="{{ day.date }} · {{ day.count }} application{{ '' if day.count == 1 else 's' }}">
+            <div class="activity-bar {% if day.count >= _goal %}hit-goal{% endif %}"
+                 style="height: {{ _h }}%"></div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {# Persistent per-day counts under each bar, aligned to the plot column #}
+  <div class="activity-counts-row">
+    {% for day in analytics.daily_apps %}
+      <span class="day-count {% if day.count == 0 %}zero{% elif day.count >= _goal %}hit{% endif %}">{{ day.count }}</span>
+    {% endfor %}
+  </div>
+
+  {# Bottom date axis — only first + last labels to avoid crowding #}
+  <div class="activity-axis">
+    <span>{{ analytics.daily_apps[0].date if analytics.daily_apps else '' }}</span>
+    <span>{{ analytics.daily_apps[-1].date if analytics.daily_apps else '' }}</span>
+  </div>
+</section>
+
+<section class="funnel-card">
+  <div class="funnel-card-head">
+    <div class="funnel-card-title">Funnel · {{ range_label }}</div>
+    <div class="funnel-card-meta">
+      {{ analytics.funnel.rejected_them }} rejected by employer
+    </div>
+  </div>
+
+  {% set applied_n = analytics.funnel.applied %}
+  {% set interview_n = analytics.funnel.interview %}
+  {% set offer_n = analytics.funnel.offer %}
+  {% set int_pct = analytics.funnel.rate_app_to_interview %}
+  {% set off_pct = analytics.funnel.rate_interview_to_offer %}
+
+  <div class="funnel-row">
+    <div class="funnel-label">Applied</div>
+    <div class="funnel-track"><div class="funnel-fill applied" style="width: 100%;"></div></div>
+    <div class="funnel-num">{{ applied_n }}</div>
+    <div class="funnel-pct">100%</div>
+  </div>
+  <div class="funnel-row">
+    <div class="funnel-label">Interview</div>
+    <div class="funnel-track"><div class="funnel-fill interview" style="width: {{ int_pct }}%;"></div></div>
+    <div class="funnel-num">{{ interview_n }}</div>
+    <div class="funnel-pct">{{ int_pct }}%</div>
+  </div>
+  <div class="funnel-row">
+    <div class="funnel-label">Offer</div>
+    <div class="funnel-track"><div class="funnel-fill offer" style="width: {{ off_pct }}%;"></div></div>
+    <div class="funnel-num">{{ offer_n }}</div>
+    <div class="funnel-pct">{{ off_pct }}%</div>
+  </div>
+
+  {% if analytics.top_companies %}
+  <div class="funnel-card-bottom">
+    <span class="bottom-label">Top companies:</span>
+    {% for company, n in analytics.top_companies %}
+      <span class="company-pill"><strong>{{ company }}</strong>·{{ n }}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<style>
+  /* Date range bar */
+  .range-bar { margin-bottom: 10px; }
+  .range-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .range-label { color: var(--text-3); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-right: 4px; }
+  .range-input { background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; padding: 5px 8px; font-family: "JetBrains Mono", monospace; min-width: 130px; }
+  .range-input:focus { outline: 1px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  .range-input::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+  .range-sep { color: var(--text-3); font-size: 12px; }
+  .range-apply { background: var(--accent); border: 0; color: white; padding: 5px 14px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .range-apply:hover { filter: brightness(1.1); }
+  .range-clear { background: transparent; border: 1px solid var(--border); color: var(--text-2); padding: 5px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit; }
+  .range-clear:hover { color: var(--text); background: var(--bg-2); }
+  .range-quick { display: inline-flex; gap: 4px; margin-left: 8px; padding-left: 12px; border-left: 1px solid var(--border); }
+  .range-preset { background: var(--bg-2); border: 1px solid var(--border); color: var(--text-2); padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit; }
+  .range-preset:hover { color: var(--text); background: var(--surface); }
+
+  /* Stats strip */
+  .strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+  .stat-cell { background: var(--bg-2); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: background 0.12s; color: inherit; text-decoration: none; }
+  .stat-cell:hover { background: var(--surface); }
+  .stat-cell .label { color: var(--text-2); font-size: 11px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .stat-cell .label .swatch { width: 6px; height: 6px; border-radius: 50%; }
+  .stat-cell .value { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+  .stat-cell .delta { color: var(--text-3); font-size: 11px; }
+
+  /* Activity bar chart */
+  .activity-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; margin-bottom: 16px; }
+  .activity-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+  .activity-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-2); }
+  .activity-meta { color: var(--text-3); font-size: 11px; }
+  .activity-meta strong { color: var(--text); font-weight: 600; }
+
+  /* Chart grid: y-axis column + plot column */
+  .activity-grid { display: flex; height: 90px; gap: 8px; }
+
+  /* Y-axis: top + bottom labels at the edges, goal label positioned at the goal line height */
+  .activity-yaxis { position: relative; width: 24px; height: 100%; font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--text-3); }
+  .activity-yaxis .ya-top { position: absolute; top: 0; right: 0; line-height: 1; }
+  .activity-yaxis .ya-bottom { position: absolute; bottom: 0; right: 0; line-height: 1; }
+  .activity-yaxis .ya-goal { position: absolute; right: 0; transform: translateY(50%); color: var(--amber); line-height: 1; }
+
+  /* Plot area: dashed goal line overlaid on the bars row */
+  .activity-plot { flex: 1; position: relative; }
+  .activity-goal-line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--amber); z-index: 2; pointer-events: none; }
+
+  /* Bars row: flex-stretch wraps, each wrap centers a width-capped bar (looks tight even on wide screens) */
+  .activity-bars { display: flex; align-items: flex-end; gap: 4px; height: 100%; position: relative; z-index: 1; }
+  .activity-bar-wrap { flex: 1; display: flex; align-items: flex-end; justify-content: center; height: 100%; cursor: pointer; }
+  .activity-bar { width: 100%; max-width: 14px; background: var(--green); opacity: 0.45; border-radius: 2px 2px 0 0; min-height: 2px; transition: opacity 0.12s; }
+  .activity-bar.hit-goal { opacity: 0.9; }
+  .activity-bar-wrap:hover .activity-bar { opacity: 1; }
+
+  /* Per-day count row, aligned to the bars column (same 24px y-axis offset + 8px gap) */
+  .activity-counts-row { display: flex; gap: 4px; margin-left: 32px; margin-top: 6px; }
+  .day-count { flex: 1; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--text-2); font-weight: 500; }
+  .day-count.zero { color: var(--text-3); opacity: 0.45; font-weight: 400; }
+  .day-count.hit { color: var(--green); font-weight: 600; }
+
+  /* Bottom date axis */
+  .activity-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-3); margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); font-family: "JetBrains Mono", monospace; margin-left: 32px; }
+
+  /* Funnel card */
+  .funnel-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; margin-bottom: 24px; }
+  .funnel-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .funnel-card-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-2); }
+  .funnel-card-meta { color: var(--text-3); font-size: 11px; }
+  .funnel-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .funnel-row:last-of-type { margin-bottom: 0; }
+  .funnel-label { width: 80px; font-size: 11px; color: var(--text-2); font-weight: 500; }
+  .funnel-track { flex: 1; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .funnel-fill { height: 100%; border-radius: 4px; }
+  .funnel-fill.applied { background: var(--green); opacity: 0.8; }
+  .funnel-fill.interview { background: var(--amber); opacity: 0.8; }
+  .funnel-fill.offer { background: var(--pink); }
+  .funnel-num { width: 60px; text-align: right; font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 600; }
+  .funnel-pct { width: 50px; text-align: right; font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--text-3); }
+  .funnel-card-bottom { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .bottom-label { color: var(--text-3); font-size: 11px; font-weight: 500; margin-right: 4px; }
+  .company-pill { background: var(--bg); border: 1px solid var(--border); padding: 3px 9px; border-radius: 10px; font-size: 11px; color: var(--text-2); font-family: "JetBrains Mono", monospace; }
+  .company-pill strong { color: var(--text); font-weight: 600; font-family: "Inter", sans-serif; margin-right: 4px; }
+
+  /* Scheduler-stale banner (only rendered when analytics.scheduler_health.is_stale is true) */
+  .health-banner { background: rgba(244, 185, 66, 0.1); border: 1px solid var(--amber); border-left-width: 3px; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; color: var(--text); font-size: 13px; }
+  .health-banner strong { color: var(--amber); }
+  .health-banner a { color: var(--amber); text-decoration: underline; }
+</style>

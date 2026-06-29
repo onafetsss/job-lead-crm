@@ -1,0 +1,139 @@
+{# Shared "Add lead manually" modal — included on both Inbox and Pipeline pages.
+   The modal is hidden by default and shown by toggling the .open class on
+   the root element. JS at the bottom handles open/close + form submit.
+
+   Submits to POST /crm/leads/manual which creates a Job row with the chosen
+   status (default APPLIED) + writes a STATUS_TRANSITION audit row. The
+   audit row is what makes the lead show up in the activity-chart count and
+   the "Apps submitted" cell — so a manual add is indistinguishable from a
+   button-click apply on the dashboard analytics.
+#}
+<div id="add-lead-modal" class="add-lead-modal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="add-lead-backdrop" onclick="closeAddLeadModal()"></div>
+  <div class="add-lead-panel">
+    <div class="add-lead-head">
+      <div class="add-lead-title">Add lead manually</div>
+      <button type="button" class="add-lead-close" onclick="closeAddLeadModal()" aria-label="Close">×</button>
+    </div>
+    <form id="add-lead-form" class="add-lead-form" onsubmit="submitManualLead(event)">
+      <div class="add-lead-field">
+        <label for="al-title">Job title *</label>
+        <input id="al-title" name="title" type="text" required placeholder="e.g. Senior Account Executive">
+      </div>
+      <div class="add-lead-field">
+        <label for="al-company">Company *</label>
+        <input id="al-company" name="company" type="text" required placeholder="e.g. Acme Inc">
+      </div>
+      <div class="add-lead-field">
+        <label for="al-url">URL or note <span class="add-lead-hint">(optional)</span></label>
+        <input id="al-url" name="url" type="text" placeholder="https://… or any reference link">
+      </div>
+      <div class="add-lead-row">
+        <div class="add-lead-field add-lead-field-half">
+          <label for="al-location">Location <span class="add-lead-hint">(optional)</span></label>
+          <input id="al-location" name="location" type="text" placeholder="e.g. Remote / Manila">
+        </div>
+        <div class="add-lead-field add-lead-field-half">
+          <label for="al-status">Status</label>
+          <select id="al-status" name="initial_status">
+            <option value="APPLIED" selected>Applied</option>
+            <option value="INTERVIEW">Interview</option>
+            <option value="OFFER">Offer</option>
+            <option value="REJECTED_BY_THEM">Rejected by employer</option>
+          </select>
+        </div>
+      </div>
+      <div class="add-lead-error" id="add-lead-error" role="alert"></div>
+      <div class="add-lead-actions">
+        <button type="button" class="add-lead-btn-secondary" onclick="closeAddLeadModal()">Cancel</button>
+        <button type="submit" class="add-lead-btn-primary" id="add-lead-submit">+ Add lead</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .add-lead-modal { display: none; position: fixed; inset: 0; z-index: 1000; }
+  .add-lead-modal.open { display: block; }
+  .add-lead-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); }
+  .add-lead-panel { position: relative; max-width: 480px; margin: 8vh auto 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 22px 24px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4); }
+  .add-lead-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .add-lead-title { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -0.2px; }
+  .add-lead-close { background: transparent; border: 0; color: var(--text-3); font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 4px; }
+  .add-lead-close:hover { color: var(--text); background: var(--bg-2); }
+  .add-lead-form { display: flex; flex-direction: column; gap: 12px; }
+  .add-lead-field { display: flex; flex-direction: column; gap: 4px; }
+  .add-lead-field label { font-size: 11px; font-weight: 500; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .add-lead-hint { color: var(--text-3); text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .add-lead-field input, .add-lead-field select { background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 13px; padding: 8px 10px; font-family: inherit; }
+  .add-lead-field input:focus, .add-lead-field select:focus { outline: 1px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  .add-lead-row { display: flex; gap: 12px; }
+  .add-lead-field-half { flex: 1; }
+  .add-lead-error { color: var(--red); font-size: 12px; min-height: 16px; }
+  .add-lead-error:empty { display: none; }
+  .add-lead-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .add-lead-btn-secondary, .add-lead-btn-primary { padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; border: 0; }
+  .add-lead-btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text-2); }
+  .add-lead-btn-secondary:hover { color: var(--text); background: var(--bg-2); }
+  .add-lead-btn-primary { background: var(--accent); color: white; }
+  .add-lead-btn-primary:hover { filter: brightness(1.1); }
+  .add-lead-btn-primary:disabled { opacity: 0.55; cursor: wait; }
+
+  /* The trigger button that lives in the page toolbar */
+  .add-lead-trigger { background: var(--green); color: white; border: 0; padding: 7px 13px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .add-lead-trigger:hover { filter: brightness(1.1); }
+</style>
+
+<script>
+  function openAddLeadModal() {
+    const m = document.getElementById('add-lead-modal');
+    m.classList.add('open');
+    m.setAttribute('aria-hidden', 'false');
+    document.getElementById('al-title').focus();
+  }
+  function closeAddLeadModal() {
+    const m = document.getElementById('add-lead-modal');
+    m.classList.remove('open');
+    m.setAttribute('aria-hidden', 'true');
+    document.getElementById('add-lead-error').textContent = '';
+    document.getElementById('add-lead-form').reset();
+  }
+  // Close on Escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const m = document.getElementById('add-lead-modal');
+      if (m && m.classList.contains('open')) closeAddLeadModal();
+    }
+  });
+
+  async function submitManualLead(ev) {
+    ev.preventDefault();
+    const errEl = document.getElementById('add-lead-error');
+    const submitBtn = document.getElementById('add-lead-submit');
+    errEl.textContent = '';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving…';
+
+    const formData = new FormData(document.getElementById('add-lead-form'));
+    try {
+      const resp = await fetch('/crm/leads/manual', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        errEl.textContent = data.detail || 'Something went wrong.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = '+ Add lead';
+        return;
+      }
+      // On success: close modal and reload so counts/chart update.
+      closeAddLeadModal();
+      window.location.reload();
+    } catch (e) {
+      errEl.textContent = 'Network error — try again.';
+      submitBtn.disabled = false;
+      submitBtn.textContent = '+ Add lead';
+    }
+  }
+</script>

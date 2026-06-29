@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Iteration 2 — Linear Dark · Job Lead CRM</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:          #08090a;
+      --bg-2:        #101113;
+      --surface:     #16181c;
+      --surface-2:   #1c1f24;
+      --border:      #25282d;
+      --border-2:    #2e3238;
+      --text:        #e6e8eb;
+      --text-2:      #8b8f96;
+      --text-3:      #5b5f66;
+
+      --accent:      #5e6ad2;   /* Linear purple */
+      --accent-2:    #7d87e0;
+      --green:       #4cd17a;
+      --amber:       #f4b942;
+      --red:         #ef6b6b;
+      --blue:        #6aa9ff;
+      --pink:        #d96ec0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--text); font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01", "ss03"; }
+    body { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-feature-settings: "tnum"; }
+
+    /* --- Sidebar --- */
+    aside { background: var(--bg-2); border-right: 1px solid var(--border); padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .workspace { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; cursor: pointer; margin-bottom: 18px; }
+    .workspace:hover { background: var(--surface); }
+    .ws-avatar { width: 28px; height: 28px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), var(--pink)); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 13px; }
+    .ws-name { font-size: 13px; font-weight: 600; flex: 1; }
+    .ws-arrow { color: var(--text-3); font-size: 11px; }
+
+    .nav-section { margin-bottom: 22px; }
+    .nav-section-label { color: var(--text-3); font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; padding: 0 8px 8px; }
+    .nav-link { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; position: relative; }
+    .nav-link:hover { background: var(--surface); color: var(--text); }
+    .nav-link.active { background: var(--surface); color: var(--text); }
+    .nav-link.active::before { content: ''; position: absolute; left: -14px; top: 6px; bottom: 6px; width: 2px; background: var(--accent); border-radius: 0 2px 2px 0; }
+    .nav-link .icon { width: 14px; height: 14px; opacity: 0.9; }
+    .nav-link .badge { margin-left: auto; background: var(--surface-2); color: var(--text-2); padding: 1px 7px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+    .nav-link.active .badge { background: var(--accent); color: white; }
+
+    /* --- Main --- */
+    main { padding: 22px 28px 60px; max-width: 1200px; }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .crumbs { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; }
+    .crumbs strong { color: var(--text); font-weight: 600; }
+    .crumb-sep { color: var(--text-3); }
+    .cmd-trigger { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; color: var(--text-2); font-size: 12px; cursor: pointer; }
+    .cmd-trigger kbd { background: var(--bg); border: 1px solid var(--border-2); padding: 1px 5px; border-radius: 3px; font-size: 10px; font-family: inherit; color: var(--text-2); }
+
+    /* --- Stats strip --- */
+    .strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
+    .stat-cell { background: var(--bg-2); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: background 0.12s; }
+    .stat-cell:hover { background: var(--surface); }
+    .stat-cell .label { color: var(--text-2); font-size: 11px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+    .stat-cell .label .swatch { width: 6px; height: 6px; border-radius: 50%; }
+    .stat-cell .value { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+    .stat-cell .delta { color: var(--text-3); font-size: 11px; }
+    .stat-cell .delta.up { color: var(--green); }
+    .stat-cell .delta.down { color: var(--red); }
+
+    /* --- Toolbar --- */
+    .toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+    .toolbar-btn { background: var(--surface); border: 1px solid var(--border); padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 500; color: var(--text-2); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .toolbar-btn:hover { color: var(--text); border-color: var(--border-2); }
+    .toolbar-btn.active { background: var(--surface-2); color: var(--text); border-color: var(--border-2); }
+    .toolbar-spacer { flex: 1; }
+    .toolbar-meta { color: var(--text-3); font-size: 11px; }
+
+    /* --- Lead table --- */
+    .lead-table { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 28px; }
+    .lead-row { display: grid; grid-template-columns: 32px 36px 1fr 180px 100px 90px 110px; gap: 14px; padding: 10px 14px; align-items: center; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; font-size: 13px; }
+    .lead-row:last-child { border-bottom: none; }
+    .lead-row:hover { background: var(--surface-2); }
+    .lead-row.header { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; padding: 8px 14px; cursor: default; background: var(--bg-2); }
+    .lead-row.header:hover { background: var(--bg-2); }
+
+    .check { width: 14px; height: 14px; border: 1px solid var(--border-2); border-radius: 3px; }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 4px var(--surface); }
+    .status-dot.queued { background: var(--blue); }
+    .status-dot.applied { background: var(--green); }
+    .status-dot.interview { background: var(--amber); }
+    .status-dot.offer { background: var(--pink); }
+    .status-dot.rejected { background: var(--red); opacity: 0.5; }
+
+    .lead-title { font-weight: 500; color: var(--text); line-height: 1.3; }
+    .lead-title .arrow { color: var(--text-3); margin-left: 4px; opacity: 0; transition: opacity 0.1s; }
+    .lead-row:hover .lead-title .arrow { opacity: 1; }
+
+    .lead-company { color: var(--text-2); font-size: 12px; font-weight: 500; }
+    .lead-source { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); font-size: 11px; font-weight: 500; }
+    .lead-source .src-dot { width: 5px; height: 5px; border-radius: 50%; }
+    .src-dot.linkedin { background: var(--blue); }
+    .src-dot.indeed { background: var(--amber); }
+    .src-dot.kalibrr { background: var(--pink); }
+
+    .score-cell { font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600; }
+    .score-cell.high { color: var(--green); }
+    .score-cell.mid  { color: var(--amber); }
+    .score-cell.low  { color: var(--text-3); }
+
+    .when-cell { color: var(--text-3); font-size: 11px; font-family: "JetBrains Mono", monospace; }
+
+    /* --- Pipeline rows (under Inbox) --- */
+    .pipeline-section { margin-top: 32px; }
+    .section-title { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .section-title .count { background: var(--surface-2); padding: 2px 8px; border-radius: 10px; font-size: 11px; color: var(--text-2); font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+    .group-tabs { display: flex; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px; margin-bottom: 12px; width: fit-content; }
+    .group-tab { padding: 4px 10px; font-size: 11px; font-weight: 500; color: var(--text-2); border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .group-tab.active { background: var(--surface-2); color: var(--text); }
+    .group-tab .swatch { width: 5px; height: 5px; border-radius: 50%; }
+    .group-tab .num { color: var(--text-3); font-family: "JetBrains Mono", monospace; }
+
+    /* --- Funnel visual --- */
+    .funnel-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; margin-bottom: 24px; }
+    .funnel-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .funnel-row:last-child { margin-bottom: 0; }
+    .funnel-label { width: 80px; font-size: 11px; color: var(--text-2); font-weight: 500; }
+    .funnel-track { flex: 1; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; position: relative; }
+    .funnel-fill { height: 100%; border-radius: 4px; }
+    .funnel-fill.applied { width: 100%; background: var(--green); opacity: 0.8; }
+    .funnel-fill.interview { width: 33.3%; background: var(--amber); opacity: 0.8; }
+    .funnel-fill.offer { width: 0%; background: var(--pink); }
+    .funnel-num { width: 80px; text-align: right; font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 600; }
+    .funnel-pct { width: 50px; text-align: right; font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--text-3); }
+
+    .mock-label { position: fixed; top: 16px; right: 16px; background: var(--accent); color: white; padding: 5px 11px; font-size: 11px; font-weight: 600; border-radius: 4px; letter-spacing: 0.5px; z-index: 100; font-family: "JetBrains Mono", monospace; }
+  </style>
+</head>
+<body>
+
+<div class="mock-label">02 · LINEAR DARK</div>
+
+<aside>
+  <div class="workspace">
+    <div class="ws-avatar">S</div>
+    <div class="ws-name">Stefano's CRM</div>
+    <span class="ws-arrow">▾</span>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Pipeline</div>
+    <div class="nav-link active">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11"/></svg>
+      Inbox
+      <span class="badge">4</span>
+    </div>
+    <div class="nav-link">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 12.5V3.5l5 4 5-4v9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Applied
+      <span class="badge">98</span>
+    </div>
+    <div class="nav-link">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><path d="M8 5v3l2 2"/></svg>
+      Interview
+      <span class="badge">10</span>
+    </div>
+    <div class="nav-link">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8l4 4 6-8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Offer
+      <span class="badge">0</span>
+    </div>
+    <div class="nav-link">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 5l6 6M11 5l-6 6" stroke-linecap="round"/></svg>
+      Rejected
+      <span class="badge">40</span>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Views</div>
+    <div class="nav-link">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 8h11M2.5 4h11M2.5 12h11"/></svg>
+      All leads
+      <span class="badge">841</span>
+    </div>
+    <div class="nav-link">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 12.5v-4l5-4 5 4v4"/><path d="M6.5 12.5v-3h3v3"/></svg>
+      Saved
+      <span class="badge">12</span>
+    </div>
+    <div class="nav-link">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/></svg>
+      Activity
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Sources</div>
+    <div class="nav-link"><span class="status-dot" style="background:var(--blue);box-shadow:none;width:6px;height:6px;"></span>LinkedIn<span class="badge">689</span></div>
+    <div class="nav-link"><span class="status-dot" style="background:var(--amber);box-shadow:none;width:6px;height:6px;"></span>Indeed<span class="badge">91</span></div>
+    <div class="nav-link"><span class="status-dot" style="background:var(--pink);box-shadow:none;width:6px;height:6px;"></span>Kalibrr<span class="badge">42</span></div>
+    <div class="nav-link"><span class="status-dot" style="background:var(--green);box-shadow:none;width:6px;height:6px;"></span>Inbox detect<span class="badge">110</span></div>
+  </div>
+</aside>
+
+<main>
+
+<div class="topbar">
+  <div class="crumbs">
+    <strong>Inbox</strong>
+    <span class="crumb-sep">·</span>
+    <span>Fresh leads, last 14 days</span>
+  </div>
+  <div class="cmd-trigger">
+    <span>Quick search</span>
+    <kbd>⌘K</kbd>
+  </div>
+</div>
+
+<!-- Stats strip -->
+<div class="strip">
+  <div class="stat-cell">
+    <div class="label"><span class="swatch" style="background:var(--blue);"></span>Inbox</div>
+    <div class="value">4</div>
+    <div class="delta">↑ 2 vs last week</div>
+  </div>
+  <div class="stat-cell">
+    <div class="label"><span class="swatch" style="background:var(--green);"></span>Applied</div>
+    <div class="value">98</div>
+    <div class="delta up">+18 this week</div>
+  </div>
+  <div class="stat-cell">
+    <div class="label"><span class="swatch" style="background:var(--amber);"></span>Interview</div>
+    <div class="value">10</div>
+    <div class="delta up">+3 this week</div>
+  </div>
+  <div class="stat-cell">
+    <div class="label"><span class="swatch" style="background:var(--pink);"></span>Offer</div>
+    <div class="value">0</div>
+    <div class="delta">no change</div>
+  </div>
+  <div class="stat-cell">
+    <div class="label"><span class="swatch" style="background:var(--red);"></span>Rejected</div>
+    <div class="value">39</div>
+    <div class="delta down">+8 this week</div>
+  </div>
+</div>
+
+<!-- Funnel card -->
+<div class="funnel-card">
+  <div class="funnel-row">
+    <div class="funnel-label">Applied</div>
+    <div class="funnel-track"><div class="funnel-fill applied"></div></div>
+    <div class="funnel-num">147</div>
+    <div class="funnel-pct">100%</div>
+  </div>
+  <div class="funnel-row">
+    <div class="funnel-label">Interview</div>
+    <div class="funnel-track"><div class="funnel-fill interview"></div></div>
+    <div class="funnel-num">49</div>
+    <div class="funnel-pct">33%</div>
+  </div>
+  <div class="funnel-row">
+    <div class="funnel-label">Offer</div>
+    <div class="funnel-track"><div class="funnel-fill offer"></div></div>
+    <div class="funnel-num">0</div>
+    <div class="funnel-pct">0%</div>
+  </div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <button class="toolbar-btn active">Status: Queued</button>
+  <button class="toolbar-btn">+ Filter</button>
+  <button class="toolbar-btn">Source: All</button>
+  <button class="toolbar-btn">Posted: 14d</button>
+  <div class="toolbar-spacer"></div>
+  <div class="toolbar-meta">Sorted by score · 4 leads</div>
+</div>
+
+<!-- Inbox table -->
+<div class="lead-table">
+  <div class="lead-row header">
+    <div></div>
+    <div></div>
+    <div>Title</div>
+    <div>Company</div>
+    <div>Source</div>
+    <div style="text-align:right;">Score</div>
+    <div style="text-align:right;">Posted</div>
+  </div>
+
+  <div class="lead-row">
+    <div class="check"></div>
+    <div><span class="status-dot queued"></span></div>
+    <div class="lead-title">Business Development Manager <span class="arrow">↗</span></div>
+    <div class="lead-company">REBEL · Remote, PH</div>
+    <div class="lead-source"><span class="src-dot linkedin"></span>LinkedIn</div>
+    <div class="score-cell high" style="text-align:right;">92</div>
+    <div class="when-cell" style="text-align:right;">3d ago</div>
+  </div>
+
+  <div class="lead-row">
+    <div class="check"></div>
+    <div><span class="status-dot queued"></span></div>
+    <div class="lead-title">Marketing & Business Development Operator <span class="arrow">↗</span></div>
+    <div class="lead-company">Scale Virtually · Philippines</div>
+    <div class="lead-source"><span class="src-dot indeed"></span>Indeed</div>
+    <div class="score-cell high" style="text-align:right;">88</div>
+    <div class="when-cell" style="text-align:right;">9d ago</div>
+  </div>
+
+  <div class="lead-row">
+    <div class="check"></div>
+    <div><span class="status-dot queued"></span></div>
+    <div class="lead-title">Business Development Associate <span class="arrow">↗</span></div>
+    <div class="lead-company">DEUS INTERNATIONAL · Manila</div>
+    <div class="lead-source"><span class="src-dot indeed"></span>Indeed</div>
+    <div class="score-cell mid" style="text-align:right;">75</div>
+    <div class="when-cell" style="text-align:right;">12d ago</div>
+  </div>
+
+  <div class="lead-row">
+    <div class="check"></div>
+    <div><span class="status-dot queued"></span></div>
+    <div class="lead-title">Senior BD Manager — Web3 / DeFi <span class="arrow">↗</span></div>
+    <div class="lead-company">PancakeSwap · Remote APAC</div>
+    <div class="lead-source"><span class="src-dot linkedin"></span>LinkedIn</div>
+    <div class="score-cell mid" style="text-align:right;">68</div>
+    <div class="when-cell" style="text-align:right;">13d ago</div>
+  </div>
+</div>
+
+<!-- Pipeline section -->
+<div class="pipeline-section">
+  <div class="section-title">
+    Pipeline <span class="count">157 in flight</span>
+  </div>
+
+  <div class="group-tabs">
+    <div class="group-tab active"><span class="swatch" style="background:var(--green);"></span>Applied <span class="num">98</span></div>
+    <div class="group-tab"><span class="swatch" style="background:var(--amber);"></span>Interview <span class="num">10</span></div>
+    <div class="group-tab"><span class="swatch" style="background:var(--pink);"></span>Offer <span class="num">0</span></div>
+    <div class="group-tab"><span class="swatch" style="background:var(--red);"></span>Rejected <span class="num">39</span></div>
+    <div class="group-tab"><span class="swatch" style="background:var(--blue);"></span>Saved <span class="num">12</span></div>
+  </div>
+
+  <div class="lead-table">
+    <div class="lead-row header">
+      <div></div>
+      <div></div>
+      <div>Title</div>
+      <div>Company</div>
+      <div>Source</div>
+      <div style="text-align:right;">Status</div>
+      <div style="text-align:right;">Activity</div>
+    </div>
+
+    <div class="lead-row">
+      <div class="check"></div>
+      <div><span class="status-dot interview"></span></div>
+      <div class="lead-title">Web3 / Crypto BD Manager <span class="arrow">↗</span></div>
+      <div class="lead-company">Jobgether</div>
+      <div class="lead-source"><span class="src-dot linkedin"></span>LinkedIn</div>
+      <div class="score-cell" style="text-align:right; color: var(--amber);">interview</div>
+      <div class="when-cell" style="text-align:right;">scheduled</div>
+    </div>
+
+    <div class="lead-row">
+      <div class="check"></div>
+      <div><span class="status-dot interview"></span></div>
+      <div class="lead-title">Pre-Sales & BD Lead (Asia) <span class="arrow">↗</span></div>
+      <div class="lead-company">CrowdChem</div>
+      <div class="lead-source"><span class="src-dot indeed"></span>Indeed</div>
+      <div class="score-cell" style="text-align:right; color: var(--amber);">interview</div>
+      <div class="when-cell" style="text-align:right;">3d ago</div>
+    </div>
+
+    <div class="lead-row">
+      <div class="check"></div>
+      <div><span class="status-dot applied"></span></div>
+      <div class="lead-title">BD Manager — Crypto Payment <span class="arrow">↗</span></div>
+      <div class="lead-company">KuCoin Exchange</div>
+      <div class="lead-source"><span class="src-dot linkedin"></span>LinkedIn</div>
+      <div class="score-cell" style="text-align:right; color: var(--green);">applied</div>
+      <div class="when-cell" style="text-align:right;">2d ago</div>
+    </div>
+
+    <div class="lead-row">
+      <div class="check"></div>
+      <div><span class="status-dot applied"></span></div>
+      <div class="lead-title">Head of Partnerships <span class="arrow">↗</span></div>
+      <div class="lead-company">Talent Forge Australia</div>
+      <div class="lead-source"><span class="src-dot linkedin"></span>LinkedIn</div>
+      <div class="score-cell" style="text-align:right; color: var(--green);">applied</div>
+      <div class="when-cell" style="text-align:right;">4d ago</div>
+    </div>
+
+    <div class="lead-row">
+      <div class="check"></div>
+      <div><span class="status-dot rejected"></span></div>
+      <div class="lead-title">BD Manager <span class="arrow">↗</span></div>
+      <div class="lead-company">FINN</div>
+      <div class="lead-source"><span class="src-dot linkedin"></span>LinkedIn</div>
+      <div class="score-cell" style="text-align:right; color: var(--text-3);">rejected</div>
+      <div class="when-cell" style="text-align:right;">2d ago</div>
+    </div>
+
+    <div class="lead-row">
+      <div class="check"></div>
+      <div><span class="status-dot rejected"></span></div>
+      <div class="lead-title">BD Lead <span class="arrow">↗</span></div>
+      <div class="lead-company">Just Digital People</div>
+      <div class="lead-source"><span class="src-dot linkedin"></span>LinkedIn</div>
+      <div class="score-cell" style="text-align:right; color: var(--text-3);">rejected</div>
+      <div class="when-cell" style="text-align:right;">4d ago</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+</body>
+</html>

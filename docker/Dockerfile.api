@@ -1,0 +1,26 @@
+FROM python:3.11-slim
+WORKDIR /app
+
+# Install uv + project deps. No browser stack, no system packages needed beyond
+# what python:3.11-slim already has.
+COPY pyproject.toml uv.lock ./
+RUN pip install --no-cache-dir uv && uv sync --no-dev
+
+# Application code + templates + scripts + config
+COPY src/        ./src/
+COPY templates/  ./templates/
+COPY scripts/    ./scripts/
+COPY config/     ./config/
+COPY main.py     ./main.py
+
+# Data dir for SQLite + Gmail token (mounted as a volume at runtime)
+RUN mkdir -p /data
+
+ENV DB_PATH=/data/jobs.db \
+    ELIGIBILITY_CONFIG_PATH=/app/config/eligibility.yaml \
+    PROFILE_CONFIG_PATH=/app/config/profile.yaml \
+    GOOGLE_TOKEN_PATH=/data/.google_token.json \
+    PYTHONUNBUFFERED=1
+
+EXPOSE 8000
+CMD ["uv", "run", "uvicorn", "src.api.app:app", "--host", "0.0.0.0", "--port", "8000"]

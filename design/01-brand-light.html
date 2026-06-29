@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Iteration 1 — Brand Light · Job Lead CRM</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand:       #12A050;
+      --brand-light: #4DC882;
+      --brand-dark:  #0A6935;
+      --bg:          #F4F7F5;
+      --surface:     #FFFFFF;
+      --border:      #E0E8E3;
+      --text:        #1A1A1A;
+      --muted:       #6B7A72;
+      --amber:       #D69612;
+      --red:         #C84A4A;
+      --blue:        #3E7CB7;
+      --purple:      #7B4FC7;
+      --shadow-sm:   0 1px 2px rgba(10, 105, 53, 0.04);
+      --shadow-md:   0 4px 14px rgba(10, 105, 53, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--text); font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; }
+    body { padding: 28px 32px 60px; max-width: 1280px; margin: 0 auto; }
+    button { font-family: inherit; cursor: pointer; border: none; }
+    a { color: inherit; text-decoration: none; }
+
+    /* --- Header --- */
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(165deg, var(--brand-dark) 0%, var(--brand) 50%, var(--brand-light) 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 16px; letter-spacing: -0.3px; box-shadow: var(--shadow-sm); }
+    .brand-title { font-weight: 600; font-size: 17px; letter-spacing: -0.2px; }
+    .brand-sub { color: var(--muted); font-size: 12px; font-weight: 500; }
+
+    .nav-tabs { display: flex; gap: 4px; background: var(--surface); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .nav-tab { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 7px; color: var(--muted); font-size: 13px; font-weight: 500; }
+    .nav-tab.active { background: var(--text); color: white; }
+    .nav-tab .pill { background: rgba(255,255,255,0.15); padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .nav-tab:not(.active) .pill { background: var(--bg); color: var(--muted); }
+
+    /* --- Hero analytics --- */
+    .hero { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px 28px 24px; margin-bottom: 24px; box-shadow: var(--shadow-md); position: relative; overflow: hidden; }
+    .hero::before { content: ''; position: absolute; top: 0; right: 0; width: 320px; height: 100%; background: radial-gradient(circle at 100% 0%, rgba(77, 200, 130, 0.08), transparent 70%); pointer-events: none; }
+    .hero-label { color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
+    .hero-stats { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+    .stat { display: flex; flex-direction: column; gap: 4px; min-width: 90px; }
+    .stat-value { font-size: 38px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+    .stat-name { color: var(--muted); font-size: 12px; font-weight: 500; }
+    .stat-delta { font-size: 11px; font-weight: 600; color: var(--brand-dark); margin-top: 4px; }
+    .stat-arrow { color: var(--border); font-size: 28px; line-height: 1; align-self: center; }
+
+    .funnel-bar { display: flex; gap: 4px; margin-top: 22px; height: 8px; border-radius: 4px; overflow: hidden; }
+    .funnel-bar .seg { background: var(--brand); }
+    .funnel-bar .seg.applied { flex: 147; background: var(--brand-dark); }
+    .funnel-bar .seg.interview { flex: 10; background: var(--brand); }
+    .funnel-bar .seg.offer { flex: 0; background: var(--brand-light); display: none; }
+    .funnel-bar .seg.rest { flex: 39; background: var(--border); }
+
+    .hero-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+    .top-companies { display: flex; gap: 8px; flex-wrap: wrap; }
+    .company-pill { background: var(--bg); border: 1px solid var(--border); padding: 5px 12px 5px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
+    .company-pill .count { background: var(--brand); color: white; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+    .activity { color: var(--muted); font-size: 12px; }
+    .activity strong { color: var(--text); font-weight: 600; }
+
+    /* --- Section header --- */
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin: 28px 0 16px; }
+    .section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .section-meta { color: var(--muted); font-size: 12px; }
+    .filter-pill-row { display: flex; gap: 8px; }
+    .filter-pill { background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 500; color: var(--text); }
+    .filter-pill.active { background: var(--text); color: white; border-color: var(--text); }
+
+    /* --- Inbox cards --- */
+    .inbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 12px; }
+    .lead-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 18px 14px; position: relative; transition: all 0.15s ease; }
+    .lead-card:hover { border-color: var(--brand-light); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+    .lead-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .lead-title { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; line-height: 1.3; flex: 1; }
+    .lead-title a { color: var(--text); }
+    .lead-title a:hover { color: var(--brand-dark); }
+    .score-badge { padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .score-badge.high { background: rgba(18, 160, 80, 0.1); color: var(--brand-dark); }
+    .score-badge.mid  { background: rgba(214, 150, 18, 0.1); color: var(--amber); }
+    .score-badge.low  { background: var(--bg); color: var(--muted); }
+    .lead-meta { display: flex; gap: 12px; color: var(--muted); font-size: 12px; font-weight: 500; margin-bottom: 14px; }
+    .lead-meta .dot { color: var(--border); }
+    .lead-actions { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .btn-primary, .btn-secondary, .btn-ghost { padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; transition: all 0.15s; }
+    .btn-primary { background: var(--text); color: white; flex: 1; }
+    .btn-primary:hover { background: var(--brand-dark); }
+    .btn-secondary { background: var(--bg); color: var(--text); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-ghost { background: transparent; color: var(--muted); }
+    .btn-ghost:hover { color: var(--red); }
+    .source-tag { position: absolute; top: 18px; left: -1px; background: var(--brand); color: white; padding: 3px 8px 3px 10px; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 0 6px 6px 0; }
+    .source-tag.indeed { background: var(--blue); }
+    .source-tag.kalibrr { background: var(--purple); }
+    .lead-card.has-source { padding-left: 28px; }
+
+    /* --- Pipeline kanban --- */
+    .pipeline-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; }
+    .pipe-col { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 12px; min-height: 280px; }
+    .pipe-col-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .pipe-col-name { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; }
+    .pipe-col-name.applied  { color: var(--brand-dark); }
+    .pipe-col-name.interview{ color: var(--brand); }
+    .pipe-col-name.offer    { color: var(--purple); }
+    .pipe-col-name.declined { color: var(--muted); }
+    .pipe-col-name.rejbythem{ color: var(--red); }
+    .pipe-col-count { background: var(--bg); padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--text); }
+    .mini-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; cursor: pointer; }
+    .mini-card:hover { background: var(--surface); border-color: var(--brand-light); }
+    .mini-card-title { font-size: 12px; font-weight: 600; line-height: 1.3; margin-bottom: 3px; }
+    .mini-card-company { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .mini-card-time { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+    /* --- Page label for the mockup --- */
+    .mock-label { position: fixed; top: 16px; right: 16px; background: var(--text); color: white; padding: 5px 11px; font-size: 11px; font-weight: 600; border-radius: 6px; letter-spacing: 0.5px; z-index: 100; box-shadow: var(--shadow-md); }
+  </style>
+</head>
+<body>
+
+<div class="mock-label">ITERATION 1 · BRAND LIGHT</div>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">JL</div>
+    <div>
+      <div class="brand-title">Job Lead CRM</div>
+      <div class="brand-sub">demo · 841 leads tracked</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <a class="nav-tab active"><span>Inbox</span><span class="pill">1</span></a>
+    <a class="nav-tab"><span>Pipeline</span><span class="pill">157</span></a>
+    <a class="nav-tab"><span>All leads</span><span class="pill">841</span></a>
+  </div>
+</div>
+
+<!-- Hero analytics -->
+<section class="hero">
+  <div class="hero-label">Pipeline · last 30 days</div>
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-value">147</div>
+      <div class="stat-name">Applied</div>
+      <div class="stat-delta">↑ 18 this week</div>
+    </div>
+    <div class="stat-arrow">→</div>
+    <div class="stat">
+      <div class="stat-value">10</div>
+      <div class="stat-name">Interviewing</div>
+      <div class="stat-delta">7% conversion</div>
+    </div>
+    <div class="stat-arrow">→</div>
+    <div class="stat">
+      <div class="stat-value">0</div>
+      <div class="stat-name">Offers</div>
+      <div class="stat-delta" style="color: var(--muted);">no offers yet</div>
+    </div>
+    <div class="stat-arrow">→</div>
+    <div class="stat">
+      <div class="stat-value" style="color: var(--red);">39</div>
+      <div class="stat-name">Rejected by them</div>
+    </div>
+  </div>
+  <div class="funnel-bar">
+    <div class="seg applied"></div>
+    <div class="seg interview"></div>
+    <div class="seg rest"></div>
+  </div>
+  <div class="hero-bottom">
+    <div class="top-companies">
+      <span class="company-pill"><span class="count">3</span>ChainGPT</span>
+      <span class="company-pill"><span class="count">2</span>Workday</span>
+      <span class="company-pill"><span class="count">2</span>Kraken</span>
+      <span class="company-pill"><span class="count">2</span>FINN APP</span>
+      <span class="company-pill"><span class="count">2</span>Europa Recruitment</span>
+    </div>
+    <div class="activity"><strong>24</strong> events in last 7 days</div>
+  </div>
+</section>
+
+<!-- Inbox section -->
+<div class="section-head">
+  <div>
+    <div class="section-title">Inbox · ranked by relevance</div>
+    <div class="section-meta">Showing 4 fresh leads · posted in the last 14 days</div>
+  </div>
+  <div class="filter-pill-row">
+    <button class="filter-pill active">7d</button>
+    <button class="filter-pill">14d</button>
+    <button class="filter-pill">30d</button>
+    <button class="filter-pill">All</button>
+  </div>
+</div>
+
+<div class="inbox-grid">
+  <article class="lead-card has-source">
+    <span class="source-tag">LinkedIn</span>
+    <div class="lead-card-top">
+      <h3 class="lead-title"><a href="#">Business Development Manager</a></h3>
+      <span class="score-badge high">92</span>
+    </div>
+    <div class="lead-meta">
+      <span>REBEL</span><span class="dot">·</span>
+      <span>Philippines · Remote</span><span class="dot">·</span>
+      <span>3d ago</span>
+    </div>
+    <div class="lead-actions">
+      <button class="btn-primary">Apply →</button>
+      <button class="btn-secondary">Save</button>
+      <button class="btn-ghost">Skip</button>
+    </div>
+  </article>
+
+  <article class="lead-card has-source">
+    <span class="source-tag indeed">Indeed</span>
+    <div class="lead-card-top">
+      <h3 class="lead-title"><a href="#">Marketing & Business Development Operator</a></h3>
+      <span class="score-badge high">88</span>
+    </div>
+    <div class="lead-meta">
+      <span>Scale Virtually</span><span class="dot">·</span>
+      <span>Philippines</span><span class="dot">·</span>
+      <span>9d ago</span>
+    </div>
+    <div class="lead-actions">
+      <button class="btn-primary">Apply →</button>
+      <button class="btn-secondary">Save</button>
+      <button class="btn-ghost">Skip</button>
+    </div>
+  </article>
+
+  <article class="lead-card has-source">
+    <span class="source-tag indeed">Indeed</span>
+    <div class="lead-card-top">
+      <h3 class="lead-title"><a href="#">Business Development Associate</a></h3>
+      <span class="score-badge mid">75</span>
+    </div>
+    <div class="lead-meta">
+      <span>DEUS INTERNATIONAL</span><span class="dot">·</span>
+      <span>Manila</span><span class="dot">·</span>
+      <span>12d ago</span>
+    </div>
+    <div class="lead-actions">
+      <button class="btn-primary">Apply →</button>
+      <button class="btn-secondary">Save</button>
+      <button class="btn-ghost">Skip</button>
+    </div>
+  </article>
+
+  <article class="lead-card has-source">
+    <span class="source-tag">LinkedIn</span>
+    <div class="lead-card-top">
+      <h3 class="lead-title"><a href="#">Senior BD Manager — Web3 / DeFi</a></h3>
+      <span class="score-badge mid">68</span>
+    </div>
+    <div class="lead-meta">
+      <span>PancakeSwap</span><span class="dot">·</span>
+      <span>Remote · APAC</span><span class="dot">·</span>
+      <span>13d ago</span>
+    </div>
+    <div class="lead-actions">
+      <button class="btn-primary">Apply →</button>
+      <button class="btn-secondary">Save</button>
+      <button class="btn-ghost">Skip</button>
+    </div>
+  </article>
+</div>
+
+<!-- Pipeline section -->
+<div class="section-head" style="margin-top: 40px;">
+  <div>
+    <div class="section-title">Pipeline · in flight</div>
+    <div class="section-meta">157 applications · 7 day-old most recent</div>
+  </div>
+</div>
+
+<div class="pipeline-grid">
+  <div class="pipe-col">
+    <div class="pipe-col-head">
+      <div class="pipe-col-name applied">Applied</div>
+      <div class="pipe-col-count">98</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">BD Manager · Crypto</div>
+      <div class="mini-card-company">KuCoin Exchange</div>
+      <div class="mini-card-time">2d ago</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">Head of Partnerships</div>
+      <div class="mini-card-company">Talent Forge Australia</div>
+      <div class="mini-card-time">4d ago</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">Sales Manager — Web3</div>
+      <div class="mini-card-company">ChainGPT</div>
+      <div class="mini-card-time">5d ago</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">Director of Sales & BD</div>
+      <div class="mini-card-company">Tomorrow's Momentum</div>
+      <div class="mini-card-time">6d ago</div>
+    </div>
+    <div style="text-align:center;color:var(--muted);font-size:11px;font-weight:500;margin-top:8px;cursor:pointer;">+ 94 more</div>
+  </div>
+
+  <div class="pipe-col">
+    <div class="pipe-col-head">
+      <div class="pipe-col-name interview">Interview</div>
+      <div class="pipe-col-count">10</div>
+    </div>
+    <div class="mini-card" style="border-color: var(--brand-light); background: rgba(77, 200, 130, 0.05);">
+      <div class="mini-card-title">Web3 / Crypto BD Manager</div>
+      <div class="mini-card-company">Jobgether</div>
+      <div class="mini-card-time">Scheduled tomorrow</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">Pre-Sales & BD Lead (Asia)</div>
+      <div class="mini-card-company">CrowdChem</div>
+      <div class="mini-card-time">3d ago</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">BD Manager (PH)</div>
+      <div class="mini-card-company">FINN APP</div>
+      <div class="mini-card-time">5d ago</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">BD & Partnerships Associate</div>
+      <div class="mini-card-company">Jia Financing</div>
+      <div class="mini-card-time">8d ago</div>
+    </div>
+    <div style="text-align:center;color:var(--muted);font-size:11px;font-weight:500;margin-top:8px;cursor:pointer;">+ 6 more</div>
+  </div>
+
+  <div class="pipe-col">
+    <div class="pipe-col-head">
+      <div class="pipe-col-name offer">Offer</div>
+      <div class="pipe-col-count">0</div>
+    </div>
+    <div style="color:var(--muted);font-size:12px;text-align:center;margin-top:60px;">No offers yet.<br><br>Keep going. 💪</div>
+  </div>
+
+  <div class="pipe-col">
+    <div class="pipe-col-head">
+      <div class="pipe-col-name rejbythem">Rejected</div>
+      <div class="pipe-col-count">39</div>
+    </div>
+    <div class="mini-card" style="opacity: 0.65;">
+      <div class="mini-card-title">BD Manager</div>
+      <div class="mini-card-company">FINN</div>
+      <div class="mini-card-time">Rejected 2d ago</div>
+    </div>
+    <div class="mini-card" style="opacity: 0.65;">
+      <div class="mini-card-title">BD Lead</div>
+      <div class="mini-card-company">Just Digital People</div>
+      <div class="mini-card-time">Rejected 4d ago</div>
+    </div>
+    <div style="text-align:center;color:var(--muted);font-size:11px;font-weight:500;margin-top:8px;cursor:pointer;">+ 37 more</div>
+  </div>
+
+  <div class="pipe-col">
+    <div class="pipe-col-head">
+      <div class="pipe-col-name declined">Saved</div>
+      <div class="pipe-col-count">12</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">Growth Marketing Manager</div>
+      <div class="mini-card-company">vlbpo</div>
+      <div class="mini-card-time">Saved 1d ago</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">Senior BD Manager</div>
+      <div class="mini-card-company">Cloudstaff</div>
+      <div class="mini-card-time">Saved 3d ago</div>
+    </div>
+    <div style="text-align:center;color:var(--muted);font-size:11px;font-weight:500;margin-top:8px;cursor:pointer;">+ 10 more</div>
+  </div>
+</div>
+
+</body>
+</html>

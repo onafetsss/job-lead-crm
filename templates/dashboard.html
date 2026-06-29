@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Job Lead CRM</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg:#0f1115; --panel:#161a22; --line:#2a2f3a; --text:#e6e8eb; --muted:#8a93a3;
+      --accent:#6aa9ff; --green:#4cd17a; --amber:#f4b942; --red:#ef6b6b;
+    }
+    body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; margin:0; padding:24px; }
+    h1 { margin:0 0 4px; font-size:22px; }
+    .sub { color:var(--muted); font-size:13px; margin-bottom:24px; }
+    .stats { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:24px; }
+    .stat { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 14px; min-width:90px; }
+    .stat .label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:0.05em; }
+    .stat .value { font-size:18px; font-weight:600; margin-top:2px; }
+    .filters { display:flex; gap:8px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
+    .filters select, .filters input { background:var(--panel); color:var(--text); border:1px solid var(--line); padding:6px 10px; border-radius:6px; font-size:13px; }
+    .filters input[type=search] { min-width:240px; }
+    table { width:100%; border-collapse:collapse; background:var(--panel); border-radius:8px; overflow:hidden; }
+    th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--line); font-size:13px; vertical-align:middle; }
+    th { color:var(--muted); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:0.05em; background:#1c2030; }
+    tr:last-child td { border-bottom:none; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .src-badge { background:#1c2030; color:var(--muted); padding:2px 6px; border-radius:3px; font-size:11px; }
+    select.status-dropdown { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px 8px; font-size:12px; }
+    .status-QUEUED { color:var(--accent); }
+    .status-SAVED { color:var(--amber); }
+    .status-APPLIED { color:var(--green); }
+    .status-INTERVIEW { color:var(--green); font-weight:600; }
+    .status-OFFER { color:var(--green); font-weight:700; }
+    .status-DECLINED, .status-REJECTED_BY_ME, .status-REJECTED { color:var(--muted); }
+    .empty { color:var(--muted); padding:32px; text-align:center; }
+    .htmx-indicator { opacity:0; transition:opacity 0.2s; }
+    .htmx-request .htmx-indicator { opacity:1; }
+    .pager { display:flex; gap:8px; justify-content:center; margin-top:16px; }
+    .pager a { background:var(--panel); border:1px solid var(--line); padding:6px 12px; border-radius:6px; font-size:13px; }
+  </style>
+</head>
+<body>
+  <h1>Job Lead CRM</h1>
+  <div class="sub">{{ total }} lead{{ '' if total == 1 else 's' }} tracked{% if last_lead_at %} · last lead {{ last_lead_at[:10] }}{% endif %}</div>
+
+  <div class="stats">
+    {% for s in status_order %}
+      <div class="stat">
+        <div class="label">{{ s.replace('_', ' ').title() }}</div>
+        <div class="value status-{{ s }}">{{ by_status.get(s, 0) }}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <form class="filters" hx-get="/crm/" hx-target="body" hx-push-url="true">
+    <select name="status">
+      <option value="">All statuses</option>
+      {% for s in all_statuses %}
+        <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select name="source">
+      <option value="">All sources</option>
+      {% for s in sources %}
+        <option value="{{ s }}" {% if source == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <input type="search" name="search" value="{{ search or '' }}" placeholder="Search company or title…">
+    <button type="submit" style="background:var(--accent);color:white;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;">Filter</button>
+    <span class="htmx-indicator" style="color:var(--muted);font-size:12px;">loading…</span>
+  </form>
+
+  {% if leads %}
+  <table>
+    <thead>
+      <tr>
+        <th style="width:30%">Title</th>
+        <th style="width:20%">Company</th>
+        <th style="width:14%">Location</th>
+        <th>Source</th>
+        <th>Date</th>
+        <th style="width:160px">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for lead in leads %}
+        {% include "_lead_row.html" %}
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="empty">No leads match these filters yet.</div>
+  {% endif %}
+
+  {% if total > limit %}
+  <div class="pager">
+    {% if offset > 0 %}
+      <a href="?{% if status %}status={{ status }}&{% endif %}{% if source %}source={{ source }}&{% endif %}{% if search %}search={{ search }}&{% endif %}offset={{ offset - limit }}">← Prev</a>
+    {% endif %}
+    <span style="color:var(--muted);padding:6px 12px;font-size:13px;">{{ offset + 1 }}–{{ offset + leads|length }} of {{ total }}</span>
+    {% if offset + limit < total %}
+      <a href="?{% if status %}status={{ status }}&{% endif %}{% if source %}source={{ source }}&{% endif %}{% if search %}search={{ search }}&{% endif %}offset={{ offset + limit }}">Next →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</body>
+</html>

@@ -1,0 +1,104 @@
+{% extends "_base.html" %}
+{% set active = "pipeline" %}
+
+{% block title %}Pipeline · Job Lead CRM{% endblock %}
+
+{% block crumb_section %}Pipeline{% endblock %}
+{% block crumb_after %}
+  <span class="crumb-sep">·</span>
+  <span>
+    {% if status_filter %}
+      Showing {{ status_filter.replace('_', ' ') | title }} · {{ by_status.get(status_filter, 0) }}
+    {% else %}
+      {{ pipeline_count }} application{{ '' if pipeline_count == 1 else 's' }} in flight
+    {% endif %}
+  </span>
+{% endblock %}
+
+{% block content %}
+
+  {% include "_analytics.html" %}
+
+  <!-- Group tabs (status pills) -->
+  <div class="group-tabs">
+    <a href="/crm/pipeline" class="group-tab {% if not status_filter %}active{% endif %}">
+      <span class="swatch" style="background:var(--text-2);"></span>All <span class="num">{{ pipeline_count }}</span>
+    </a>
+    {% for stage in pipeline_statuses %}
+      <a href="/crm/pipeline?status={{ stage }}" class="group-tab {% if status_filter == stage %}active{% endif %}">
+        <span class="swatch" style="background:{% if stage == 'APPLIED' %}var(--green){% elif stage == 'INTERVIEW' %}var(--amber){% elif stage == 'OFFER' %}var(--pink){% elif stage == 'SAVED' %}var(--blue){% else %}var(--red){% endif %};"></span>
+        {{ stage.replace('_', ' ') | title }} <span class="num">{{ by_status.get(stage, 0) }}</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  <!-- Search + meta toolbar -->
+  <form class="toolbar" action="/crm/pipeline" method="get">
+    {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+    <input type="search" name="search" value="{{ search or '' }}" placeholder="Search company or title…">
+    <button type="submit" class="toolbar-btn primary">Filter</button>
+    {% if status_filter or search %}
+      <a href="/crm/pipeline" class="toolbar-btn">Clear</a>
+    {% endif %}
+    <div class="toolbar-spacer"></div>
+    <button type="button" class="add-lead-trigger" onclick="openAddLeadModal()">+ Add lead</button>
+    <div class="toolbar-meta">Sorted by recent activity · {{ leads|length }} lead{{ '' if leads|length == 1 else 's' }}</div>
+  </form>
+
+  {% include "_add_lead_modal.html" %}
+
+  {% if status_filter %}
+    {# Filtered view — one flat table for the chosen stage #}
+    {% if leads %}
+      <div class="lead-table">
+        <div class="lead-row header">
+          <div></div>
+          <div>Title</div>
+          <div>Company</div>
+          <div>Source</div>
+          <div style="text-align:right;">Status</div>
+          <div style="text-align:right;">Activity</div>
+          <div style="text-align:right;">Actions</div>
+        </div>
+        {% for lead in leads %}{% include "_lead_row.html" %}{% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        No leads in <strong>{{ status_filter.replace('_', ' ') | title }}</strong>.
+        {% if status_filter == 'OFFER' %}<small>Keep going. 💪</small>{% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    {# Grouped view — one section per stage with the top leads #}
+    {% for stage in pipeline_statuses %}
+      {% set rows = grouped.get(stage, []) %}
+      {% if rows %}
+        <div class="section-title">
+          <span style="color:{% if stage == 'APPLIED' %}var(--green){% elif stage == 'INTERVIEW' %}var(--amber){% elif stage == 'OFFER' %}var(--pink){% elif stage == 'SAVED' %}var(--blue){% else %}var(--red){% endif %};">{{ stage.replace('_', ' ') | title }}</span>
+          <span class="count">{{ rows | length }}</span>
+          <a href="/crm/pipeline?status={{ stage }}" style="margin-left: auto; color: var(--text-3); font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0;">View all →</a>
+        </div>
+        <div class="lead-table">
+          <div class="lead-row header">
+            <div></div>
+            <div>Title</div>
+            <div>Company</div>
+            <div>Source</div>
+            <div style="text-align:right;">Status</div>
+            <div style="text-align:right;">Activity</div>
+            <div style="text-align:right;">Actions</div>
+          </div>
+          {% for lead in rows[:8] %}{% include "_lead_row.html" %}{% endfor %}
+        </div>
+      {% endif %}
+    {% endfor %}
+
+    {% if pipeline_count == 0 %}
+      <div class="empty">
+        Nothing in flight yet.
+        <small>Click <strong>Apply</strong> on an Inbox lead to move it here.</small>
+      </div>
+    {% endif %}
+  {% endif %}
+
+{% endblock %}

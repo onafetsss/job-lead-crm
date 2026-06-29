@@ -1,0 +1,41 @@
+# Caddy snippet for the Job Lead CRM dashboard.
+# Append to /opt/stack/Caddyfile (or include) on the Hostinger VPS.
+#
+# Prerequisites:
+#   1. DNS A record:  leads.runlucid.co → VPS public IP
+#   2. Basic-auth credentials generated:
+#        docker exec -it stack-caddy-1 caddy hash-password
+#      Replace the JLC_BASIC_AUTH_HASH below with the bcrypt output.
+#   3. The job-lead-crm-api service is on the same Docker network as Caddy
+#      (n8n-net, per the existing /opt/stack setup).
+#
+# IMPORTANT: /telegram/webhook is excluded from basic auth so Telegram's
+# servers can POST callback updates (they can't pass auth headers). The
+# webhook handler verifies a shared secret token instead.
+
+leads.runlucid.co {
+    # Telegram webhook — public path, no basic auth. Webhook handler verifies
+    # the X-Telegram-Bot-Api-Secret-Token header against TELEGRAM_WEBHOOK_SECRET.
+    @telegram_webhook path /telegram/webhook
+    handle @telegram_webhook {
+        reverse_proxy job-lead-crm-api:8000
+    }
+
+    # Everything else — single-user CRM, basic auth required.
+    handle {
+        basic_auth {
+            admin JLC_BASIC_AUTH_HASH
+        }
+        reverse_proxy job-lead-crm-api:8000 {
+            transport http {
+                response_header_timeout 60s
+            }
+        }
+    }
+
+    encode gzip
+    log {
+        output stdout
+        format console
+    }
+}

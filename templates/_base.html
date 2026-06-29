@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Job Lead CRM{% endblock %}</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg:        #08090a;
+      --bg-2:      #101113;
+      --surface:   #16181c;
+      --surface-2: #1c1f24;
+      --border:    #25282d;
+      --border-2:  #2e3238;
+      --text:      #e6e8eb;
+      --text-2:    #8b8f96;
+      --text-3:    #5b5f66;
+
+      --accent:    #5e6ad2;
+      --accent-2:  #7d87e0;
+      --green:     #4cd17a;
+      --amber:     #f4b942;
+      --red:       #ef6b6b;
+      --blue:      #6aa9ff;
+      --pink:      #d96ec0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--text); font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01", "ss03"; }
+    body { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    button, select, input { font-family: inherit; cursor: pointer; }
+    button { border: none; background: transparent; color: inherit; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-feature-settings: "tnum"; }
+
+    /* ===== Sidebar ===== */
+    aside.sidebar { background: var(--bg-2); border-right: 1px solid var(--border); padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+
+    /* ===== Mobile nav toggle (hidden on desktop) ===== */
+    .nav-toggle { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; }
+    .nav-toggle svg { width: 16px; height: 16px; }
+    .nav-backdrop { display: none; }
+    .nav-checkbox { display: none; }
+
+    @media (max-width: 768px) {
+      body { grid-template-columns: 1fr; }
+
+      /* Sidebar becomes a slide-in drawer triggered by hidden checkbox */
+      aside.sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0;
+        width: 260px; max-width: 80vw;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        z-index: 100;
+        height: 100vh;
+        box-shadow: 4px 0 20px rgba(0,0,0,0.4);
+      }
+      .nav-checkbox:checked ~ aside.sidebar { transform: translateX(0); }
+      .nav-checkbox:checked ~ .nav-backdrop {
+        display: block;
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 99;
+      }
+
+      /* Hamburger button visible on phone */
+      .nav-toggle { display: inline-flex; }
+
+      /* Main content uses full width + tighter padding */
+      main { padding: 16px 14px 40px; max-width: 100%; }
+      .topbar { flex-wrap: wrap; gap: 8px; }
+      .cmd-trigger { display: none; }  /* save space; ⌘K isn't wired up anyway */
+
+      /* Tables become horizontally scrollable rather than overflowing */
+      .lead-table { overflow-x: auto; }
+      .lead-row { min-width: 600px; }
+
+      /* Stats strip stacks vertically on phone */
+      .strip { grid-template-columns: repeat(2, 1fr) !important; }
+
+      /* Funnel labels smaller on phone */
+      .funnel-label { width: 60px; font-size: 10px; }
+      .funnel-num { width: 40px; font-size: 11px; }
+      .funnel-pct { width: 40px; font-size: 10px; }
+    }
+    .workspace { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; margin-bottom: 18px; }
+    .ws-avatar { width: 28px; height: 28px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), var(--pink)); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+    .ws-name { font-size: 13px; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ws-arrow { color: var(--text-3); font-size: 11px; }
+
+    .nav-section { margin-bottom: 22px; }
+    .nav-section-label { color: var(--text-3); font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; padding: 0 8px 8px; }
+    .nav-link { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; position: relative; }
+    .nav-link:hover { background: var(--surface); color: var(--text); }
+    .nav-link.active { background: var(--surface); color: var(--text); }
+    .nav-link.active::before { content: ''; position: absolute; left: -14px; top: 6px; bottom: 6px; width: 2px; background: var(--accent); border-radius: 0 2px 2px 0; }
+    .nav-link .icon { width: 14px; height: 14px; opacity: 0.9; flex-shrink: 0; }
+    .nav-link .label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav-link .badge { background: var(--surface-2); color: var(--text-2); padding: 1px 7px; border-radius: 10px; font-size: 10px; font-weight: 600; flex-shrink: 0; }
+    .nav-link.active .badge { background: var(--accent); color: white; }
+    .nav-link .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ===== Main ===== */
+    main { padding: 22px 28px 60px; max-width: 1280px; min-width: 0; }
+    h1, h2, h3 { margin: 0; }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 16px; }
+    .crumbs { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; min-width: 0; }
+    .crumbs strong { color: var(--text); font-weight: 600; }
+    .crumb-sep { color: var(--text-3); }
+    .cmd-trigger { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; color: var(--text-2); font-size: 12px; cursor: pointer; flex-shrink: 0; }
+    .cmd-trigger kbd { background: var(--bg); border: 1px solid var(--border-2); padding: 1px 5px; border-radius: 3px; font-size: 10px; font-family: inherit; color: var(--text-2); }
+
+    /* ===== Toolbar ===== */
+    .toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .toolbar-btn, .toolbar-select { background: var(--surface); border: 1px solid var(--border); padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 500; color: var(--text-2); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: inherit; }
+    .toolbar-btn:hover, .toolbar-select:hover { color: var(--text); border-color: var(--border-2); }
+    .toolbar-btn.active { background: var(--surface-2); color: var(--text); border-color: var(--border-2); }
+    .toolbar-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+    .toolbar-btn.primary:hover { background: var(--accent-2); color: white; }
+    .toolbar-spacer { flex: 1; }
+    .toolbar-meta { color: var(--text-3); font-size: 11px; }
+    .toolbar input[type=search] { background: var(--surface); border: 1px solid var(--border); padding: 5px 10px; border-radius: 5px; font-size: 12px; color: var(--text); width: 220px; }
+    .toolbar input[type=search]:focus { outline: none; border-color: var(--accent); }
+
+    /* ===== Lead table ===== */
+    .lead-table { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
+    .lead-row { display: grid; grid-template-columns: 26px 1fr 200px 110px 70px 80px 200px; gap: 14px; padding: 10px 14px; align-items: center; border-bottom: 1px solid var(--border); transition: background 0.1s; font-size: 13px; }
+    .lead-row:last-child { border-bottom: none; }
+    .lead-row:hover { background: var(--surface-2); }
+    .lead-row.header { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; padding: 8px 14px; background: var(--bg-2); }
+    .lead-row.header:hover { background: var(--bg-2); }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 4px var(--surface); }
+    .status-dot.QUEUED { background: var(--blue); }
+    .status-dot.SAVED { background: var(--amber); }
+    .status-dot.APPLIED { background: var(--green); }
+    .status-dot.INTERVIEW { background: var(--amber); }
+    .status-dot.OFFER { background: var(--pink); }
+    .status-dot.DECLINED, .status-dot.REJECTED_BY_ME, .status-dot.REJECTED_BY_THEM, .status-dot.REJECTED { background: var(--red); opacity: 0.6; }
+    tr:hover .status-dot, .lead-row:hover .status-dot { box-shadow: 0 0 0 4px var(--surface-2); }
+
+    .lead-title { font-weight: 500; color: var(--text); line-height: 1.3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lead-title a { color: var(--text); }
+    .lead-title a:hover { color: var(--accent-2); }
+    .lead-company { color: var(--text-2); font-size: 12px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lead-source { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); font-size: 11px; font-weight: 500; }
+    /* Default — any unknown source falls back to grey so the dot is never invisible.
+       More specific selectors below override the colour per known source. */
+    .src-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); }
+    .src-dot.gmail, .src-dot.gmail_linkedin { background: var(--blue); }
+    .src-dot.gmail_indeed, .src-dot.indeed { background: var(--amber); }
+    .src-dot.kalibrr { background: var(--pink); }
+    .src-dot.gmail_inbox { background: var(--green); }
+    .lead-source .src-name { text-transform: capitalize; }
+
+    .score-cell { font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600; text-align: right; }
+    .score-cell.high { color: var(--green); }
+    .score-cell.mid  { color: var(--amber); }
+    .score-cell.low  { color: var(--text-3); }
+
+    .when-cell { color: var(--text-3); font-size: 11px; font-family: "JetBrains Mono", monospace; text-align: right; }
+
+    /* ===== Action buttons in row ===== */
+    .row-actions { display: flex; gap: 5px; justify-content: flex-end; }
+    .row-btn { background: transparent; border: 1px solid var(--border-2); color: var(--text-2); font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 4px; cursor: pointer; }
+    .row-btn:hover { color: var(--text); border-color: var(--accent); }
+    .row-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+    .row-btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+    .row-btn.danger:hover { color: var(--red); border-color: var(--red); }
+
+    /* ===== Status dropdown (Pipeline) ===== */
+    select.status-dropdown { background: var(--surface); color: var(--text); border: 1px solid var(--border-2); border-radius: 4px; padding: 3px 8px; font-size: 11px; font-family: inherit; font-weight: 500; }
+    select.status-dropdown:hover, select.status-dropdown:focus { border-color: var(--accent); outline: none; }
+
+    /* ===== Section headers ===== */
+    .section-title { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; color: var(--text); margin: 32px 0 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .section-title .count { background: var(--surface-2); padding: 2px 8px; border-radius: 10px; font-size: 11px; color: var(--text-2); font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+    /* ===== Group tabs ===== */
+    .group-tabs { display: flex; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px; margin-bottom: 12px; width: fit-content; flex-wrap: wrap; }
+    .group-tab { padding: 4px 10px; font-size: 11px; font-weight: 500; color: var(--text-2); border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .group-tab.active { background: var(--surface-2); color: var(--text); }
+    .group-tab .swatch { width: 5px; height: 5px; border-radius: 50%; }
+    .group-tab .num { color: var(--text-3); font-family: "JetBrains Mono", monospace; }
+
+    /* ===== Empty states ===== */
+    .empty { color: var(--text-2); padding: 32px; text-align: center; background: var(--surface); border-radius: 8px; border: 1px dashed var(--border); font-size: 13px; }
+    .empty small { display: block; margin-top: 8px; color: var(--text-3); font-size: 11px; }
+
+    /* ===== Loading ===== */
+    .htmx-indicator { opacity: 0; transition: opacity 0.2s; }
+    .htmx-request .htmx-indicator { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<!-- Hidden checkbox drives the mobile sidebar toggle via CSS (no JS needed) -->
+<input type="checkbox" id="nav-toggle" class="nav-checkbox">
+{% include "_nav.html" %}
+<label for="nav-toggle" class="nav-backdrop" aria-label="Close menu"></label>
+
+<main>
+
+  <div class="topbar">
+    <label for="nav-toggle" class="nav-toggle" aria-label="Open menu">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h12M2 12h12" stroke-linecap="round"/></svg>
+      <span>Menu</span>
+    </label>
+    <div class="crumbs">
+      <strong>{% block crumb_section %}{% endblock %}</strong>
+      {% block crumb_after %}{% endblock %}
+    </div>
+    <div class="cmd-trigger" title="Quick search (not yet wired up)">
+      <span>Quick search</span>
+      <kbd>⌘K</kbd>
+    </div>
+  </div>
+
+  {% block content %}{% endblock %}
+
+</main>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

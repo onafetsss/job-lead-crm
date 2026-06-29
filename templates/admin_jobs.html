@@ -1,0 +1,107 @@
+{% extends "_base.html" %}
+{% set active = "admin" %}
+
+{% block title %}Jobs · Job Lead CRM{% endblock %}
+
+{% block crumb_section %}Admin · Jobs{% endblock %}
+{% block crumb_after %}
+  <span class="crumb-sep">·</span>
+  <span>
+    {% if enabled %}
+      Scheduler is <strong style="color:var(--green);">running</strong>
+    {% else %}
+      Scheduler is <strong style="color:var(--red);">disabled</strong> — set <code>SCHEDULER_ENABLED=true</code> to enable
+    {% endif %}
+  </span>
+{% endblock %}
+
+{% block content %}
+
+  <!-- Scheduled jobs -->
+  <div class="section-title">
+    Scheduled jobs <span class="count">{{ jobs|length }}</span>
+  </div>
+
+  {% if jobs %}
+    <div class="lead-table">
+      <div class="lead-row header" style="grid-template-columns: 180px 1fr 240px 140px 100px;">
+        <div>Job ID</div>
+        <div>Name</div>
+        <div>Trigger</div>
+        <div>Next run (UTC)</div>
+        <div style="text-align:right;">Last status</div>
+      </div>
+      {% for job in jobs %}
+        {% set last = last_by_job.get(job.id) %}
+        <div class="lead-row" style="grid-template-columns: 180px 1fr 240px 140px 100px;">
+          <div class="mono" style="font-size:11px;color:var(--text-2);">{{ job.id }}</div>
+          <div class="lead-title">{{ job.name }}</div>
+          <div class="mono" style="font-size:11px;color:var(--text-2);">{{ job.trigger }}</div>
+          <div class="when-cell" style="text-align:left;">
+            {% if job.next_run %}{{ job.next_run[:19].replace('T', ' ') }}{% else %}—{% endif %}
+          </div>
+          <div style="text-align:right;">
+            {% if last %}
+              <span class="status-pill {{ last.status }}">{{ last.status }}</span>
+            {% else %}
+              <span style="color:var(--text-3);font-size:11px;">no runs yet</span>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      No scheduled jobs registered.
+      <small>
+        {% if not enabled %}Scheduler is disabled — set <code>SCHEDULER_ENABLED=true</code> and restart the API.{% endif %}
+      </small>
+    </div>
+  {% endif %}
+
+  <!-- Run history -->
+  <div class="section-title" style="margin-top: 32px;">
+    Recent runs <span class="count">{{ runs|length }}</span>
+  </div>
+
+  {% if runs %}
+    <div class="lead-table">
+      <div class="lead-row header" style="grid-template-columns: 180px 130px 130px 80px 90px 1fr;">
+        <div>Job</div>
+        <div>Started</div>
+        <div>Finished</div>
+        <div style="text-align:right;">Status</div>
+        <div style="text-align:right;">Duration</div>
+        <div>Output / error</div>
+      </div>
+      {% for r in runs %}
+        <div class="lead-row" style="grid-template-columns: 180px 130px 130px 80px 90px 1fr;">
+          <div class="mono" style="font-size:11px;color:var(--text-2);">{{ r.job_id }}</div>
+          <div class="when-cell" style="text-align:left;">{{ r.started_at[:19].replace('T', ' ') if r.started_at else '—' }}</div>
+          <div class="when-cell" style="text-align:left;">{{ r.finished_at[:19].replace('T', ' ') if r.finished_at else '—' }}</div>
+          <div style="text-align:right;">
+            <span class="status-pill {{ r.status }}">{{ r.status }}</span>
+          </div>
+          <div class="when-cell">{% if r.duration_ms %}{{ r.duration_ms }} ms{% else %}—{% endif %}</div>
+          <div style="font-size:11px;color:var(--text-3);font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ r.error_message or r.output_tail or '' }}">
+            {{ (r.error_message or r.output_tail or '')|truncate(120) }}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      No runs recorded yet.
+      <small>Once the scheduler fires its first job, history will appear here.</small>
+    </div>
+  {% endif %}
+
+  <style>
+    .status-pill { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; font-family: "JetBrains Mono", monospace; }
+    .status-pill.running { background: rgba(106,169,255,0.15); color: var(--blue); }
+    .status-pill.success { background: rgba(76,209,122,0.15); color: var(--green); }
+    .status-pill.error   { background: rgba(239,107,107,0.15); color: var(--red); }
+    code { background: var(--bg-2); padding: 1px 5px; border-radius: 3px; font-family: "JetBrains Mono", monospace; font-size: 11px; }
+  </style>
+
+{% endblock %}
